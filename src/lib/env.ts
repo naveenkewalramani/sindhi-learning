@@ -1,6 +1,6 @@
 export interface AppEnv {
   supabaseUrl: string
-  supabaseAnonKey: string
+  supabasePublishableKey: string
 }
 
 /**
@@ -9,18 +9,20 @@ export interface AppEnv {
  */
 export function parseEnv(raw: Record<string, string | undefined>): AppEnv {
   const supabaseUrl = raw.VITE_SUPABASE_URL
-  const supabaseAnonKey = raw.VITE_SUPABASE_ANON_KEY
+  const supabasePublishableKey = raw.VITE_SUPABASE_PUBLISHABLE_KEY
   const missing = [
     !supabaseUrl && 'VITE_SUPABASE_URL',
-    !supabaseAnonKey && 'VITE_SUPABASE_ANON_KEY',
+    !supabasePublishableKey && 'VITE_SUPABASE_PUBLISHABLE_KEY',
   ].filter(Boolean)
-  if (missing.length > 0 || !supabaseUrl || !supabaseAnonKey) {
+  if (missing.length > 0 || !supabaseUrl || !supabasePublishableKey) {
     throw new Error(`Missing env vars: ${missing.join(', ')}. Copy .env.example to .env.local.`)
   }
-  if (looksLikeServiceRoleKey(supabaseAnonKey)) {
-    throw new Error('VITE_SUPABASE_ANON_KEY is a service_role key. Never ship it to the browser.')
+  if (looksLikeServiceRoleKey(supabasePublishableKey)) {
+    throw new Error(
+      'VITE_SUPABASE_PUBLISHABLE_KEY is a service_role key. Never ship it to the browser.',
+    )
   }
-  return { supabaseUrl, supabaseAnonKey }
+  return { supabaseUrl, supabasePublishableKey }
 }
 
 /** Supabase legacy keys are JWTs whose payload carries `role`; new keys use an `sb_secret_` prefix. */

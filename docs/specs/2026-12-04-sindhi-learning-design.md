@@ -33,24 +33,26 @@ Supabase ── Auth
         ├─ Postgres (content + progress, RLS)
         └─ Storage (public audio bucket)
             ▲
-tools/tts (Python, uv) — generates missing clips, uploads, writes audio_url
+tools/tts (Python, uv) — generates missing clips, uploads, writes audio_path
 ```
 
 **Content tables** — readable by authenticated users; writable only via dashboard / service role.
 
-- `letters` — arabic, devanagari, roman, name, audio_url, audio_source, sort_order
-- `words` — arabic, devanagari, roman, meaning_en, meaning_hi, audio_url, audio_source
-- `sentences` — arabic, devanagari, roman, meaning_en, meaning_hi, audio_url, audio_source
+- `letters` — arabic, devanagari, roman, name, audio_path, audio_source, verified, sort_order
+- `words` — arabic, devanagari, roman, meaning_en, meaning_hi, audio_path, audio_source, verified
+- `sentences` — arabic, devanagari, roman, meaning_en, meaning_hi, audio_path, audio_source, verified
 - `sentence_tokens` — sentence_id, position, word_id (tiles; guarantees script alignment)
 - `units` — title_en, title_hi, sort_order
 - `lessons` — unit_id, title_en, title_hi, kind (`alphabet` | `vocab` | `sentences`), sort_order
-- `lesson_items` — lesson_id, item_type (`letter` | `word` | `sentence`), item_id, sort_order
+- `lesson_items` — lesson_id, sort_order, letter_id | word_id | sentence_id (check: exactly one set, so FKs guarantee the item exists)
 
 **User tables** — RLS: owner only.
 
-- `profiles` — id (= auth.users.id), script_pref, support_lang, track (`beginner` | `heritage`),
+- `profiles` — id (= auth.users.id), display_name, script_pref, support_lang, track (`beginner` | `heritage`), show_roman,
   xp, streak_count, last_active_date, onboarded_at
 - `lesson_progress` — user_id, lesson_id, completed_at, best_score
+
+`audio_path` is a path in the `audio` Storage bucket (not a full URL) so data is portable across environments. `verified` marks rows checked by a native speaker.
 
 Exercises are **generated at runtime** from lesson items; no per-exercise authoring.
 
@@ -90,7 +92,8 @@ Vocab lessons only use already-taught letters.
 - Supabase PKCE flow. `profiles` row created by trigger on `auth.users` insert.
 - RLS enabled on every table. Content: `select` for `authenticated`. User tables: `auth.uid() = user_id`.
 - XP/streak computed server-side in `complete_lesson(lesson_id, score, tz)` (security definer).
-- Only the anon key ships to the browser. Service role key used only by `tools/tts`, never committed.
+- Only the publishable key (`sb_publishable_…`) ships to the browser. Secret / service_role key used only by `tools/tts`, never committed.
+- Column-level grants: learners may update only preference columns on `profiles`; `xp`, `streak_count`, and `lesson_progress` are written only by security-definer functions.
 
 **Error handling**
 

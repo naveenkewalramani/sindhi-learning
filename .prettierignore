@@ -2,3 +2,4 @@ pnpm-lock.yaml
 dist
 supabase/.temp
 .remember
+src/lib/database.types.ts

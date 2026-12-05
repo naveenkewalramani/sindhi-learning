@@ -1,8 +1,12 @@
-/** Writing system the learner reads Sindhi in. */
-export type Script = 'arabic' | 'devanagari'
+import type { Database } from './database.types'
 
-/** Language used for meanings, instructions, and UI hints. */
-export type SupportLang = 'en' | 'hi'
+type Enums = Database['public']['Enums']
+
+/** Writing system the learner reads Sindhi in. Mirrors the `script_kind` DB enum. */
+export type Script = Enums['script_kind']
+
+/** Language used for meanings, instructions, and UI hints. Mirrors `support_lang`. */
+export type SupportLang = Enums['support_lang']
 
 /** Any Sindhi item (letter, word, sentence) stored in both scripts plus romanization. */
 export interface SindhiText {
