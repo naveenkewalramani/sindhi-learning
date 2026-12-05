@@ -10,15 +10,15 @@ heritage speakers who understand spoken Sindhi but cannot read it.
 
 ## Decisions
 
-| Area              | Decision                                                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Scripts           | Perso-Arabic **and** Devanagari; learner picks, can switch anytime. Every item stores `arabic`, `devanagari`, `roman`. |
-| Support languages | English, Hindi                                                                                                         |
-| Platform          | Desktop web only                                                                                                       |
-| Audio             | Text-to-speech, generated offline, stored in Supabase Storage. Recorded clips override TTS (`audio_source`).           |
-| Accounts          | Supabase Auth (email magic link + Google), PKCE flow                                                                   |
-| Content           | Lives in Postgres. Supabase table editor is the v1 admin UI.                                                           |
-| Stack             | Vite + React + TypeScript SPA, Supabase (Auth, Postgres, Storage), Python/uv TTS tool                                  |
+| Area              | Decision                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scripts           | Perso-Arabic **and** Devanagari; learner picks, can switch anytime. Every item stores `arabic`, `devanagari`, `roman`.                            |
+| Support languages | English, Hindi                                                                                                                                    |
+| Platform          | Desktop web only                                                                                                                                  |
+| Audio             | Text-to-speech, generated offline, stored in Supabase Storage. Recorded clips override TTS (`audio_source`).                                      |
+| Accounts          | Open sign-up, email + password. Email confirmed with a 6-digit code; password reset by 6-digit code. No magic links, no invites, no Google in v1. |
+| Content           | Lives in Postgres. Supabase table editor is the v1 admin UI.                                                                                      |
+| Stack             | Vite + React + TypeScript SPA, Supabase (Auth, Postgres, Storage), Python/uv TTS tool                                                             |
 
 Out of scope for v1: mobile layout, spaced-repetition review, leaderboards, typing exercises,
 placement test, custom admin UI.
@@ -58,7 +58,7 @@ Exercises are **generated at runtime** from lesson items; no per-exercise author
 
 ## 2. Learner flow
 
-1. Sign up — magic link or Google.
+1. Sign up — email + password (min 8 chars) → 6-digit code emailed → confirm. Existing email → "You already have an account, please log in". Log in with email + password; unconfirmed accounts are sent back to code entry with a fresh code. Forgot password → 6-digit code → new password.
 2. Onboarding — script, support language, starting point (`beginner` / `heritage`).
    Heritage track skips beginner vocab; starts at alphabet then reading known words.
 3. Home — vertical unit path; lesson unlocks when previous completes; header: streak, XP, script toggle.
@@ -89,7 +89,11 @@ Vocab lessons only use already-taught letters.
 
 **Auth and data integrity**
 
-- Supabase PKCE flow. `profiles` row created by trigger on `auth.users` insert.
+- Supabase Auth, email provider only, PKCE client. `profiles` row created by trigger on `auth.users` insert.
+- Email templates send `{{ .Token }}` (6-digit code), never links. Codes expire after 15 min; max one email per address per 60 s (UI resend cooldown matches).
+- "Already registered" is surfaced deliberately (detected via empty `identities` on sign-up). Trade-off accepted: allows account enumeration; mitigated by Supabase auth rate limits, CAPTCHA can be added later.
+- `/verify`, `/reset`, `/logout` live outside route guards: verifying a code or signing out changes the session mid-flow, and guards would otherwise redirect before the page finishes.
+- Query cache cleared on `SIGNED_OUT` so one learner's data never shows for the next on a shared browser.
 - RLS enabled on every table. Content: `select` for `authenticated`. User tables: `auth.uid() = user_id`.
 - XP/streak computed server-side in `complete_lesson(lesson_id, score, tz)` (security definer).
 - Only the publishable key (`sb_publishable_…`) ships to the browser. Secret / service_role key used only by `tools/tts`, never committed.

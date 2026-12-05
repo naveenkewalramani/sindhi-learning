@@ -3,3 +3,5 @@ dist
 supabase/.temp
 .remember
 src/lib/database.types.ts
+test-results
+playwright-report

@@ -209,7 +209,8 @@
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-    "minimum_password_length": 6,
+    // App policy: length over complexity rules (NIST SP 800-63B guidance).
+    "minimum_password_length": 8,
     // Passwords that do not meet the following requirements will be rejected as weak. Supported values
     // are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
     "password_requirements": "",
@@ -258,18 +259,20 @@
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
       // If enabled, users need to confirm their email address before signing in.
-      "enable_confirmations": false,
+      // App policy: confirm email with a 6-digit code (templates below show {{ .Token }}, no links).
+      "enable_confirmations": true,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
       "secure_password_change": false,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-      "max_frequency": "1s",
+      // Matches the 60s resend cooldown in the UI.
+      "max_frequency": "60s",
       // Number of characters used in the email OTP.
       "otp_length": 6,
-      // Number of seconds before the email OTP expires (defaults to 1 hour).
-      "otp_expiry": 3600,
+      // Number of seconds before the email OTP expires. 15 minutes for typed codes.
+      "otp_expiry": 900,
 
       // Use a production-ready SMTP server
       // "smtp": {
@@ -282,13 +285,17 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Code-based (not link-based) emails for signup confirmation and password reset.
+      "template": {
+        "confirmation": {
+          "subject": "Your Sindhi Learning code: {{ .Token }}",
+          "content_path": "./supabase/templates/confirmation.html",
+        },
+        "recovery": {
+          "subject": "Reset your Sindhi Learning password",
+          "content_path": "./supabase/templates/recovery.html",
+        },
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

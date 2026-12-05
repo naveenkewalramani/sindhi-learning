@@ -34,3 +34,7 @@ supabase/.branches
 
 # Assistant memory
 .remember
+
+# Playwright
+test-results
+playwright-report

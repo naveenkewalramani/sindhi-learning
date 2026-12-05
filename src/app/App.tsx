@@ -1,24 +1,76 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import { lazy, Suspense, type ComponentType } from 'react'
+import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router'
 import { WelcomePage } from '../pages/WelcomePage'
+import { AppProviders } from './AppProviders'
+import { FullPageSpinner, GuestOnly, RequireAuth, RequireOnboarded } from './guards'
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      // Lesson content rarely changes; avoid refetching on every focus/mount.
-      staleTime: 1000 * 60 * 30,
-      refetchOnWindowFocus: false,
-      retry: 2,
-    },
+// Route-level code splitting keeps the first load small (spec §3 budget).
+const named = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
+  lazy(() => load().then((m) => ({ default: m[name] })))
+
+const SignUpPage = named(() => import('../features/auth/SignUpPage'), 'SignUpPage')
+const LogInPage = named(() => import('../features/auth/LogInPage'), 'LogInPage')
+const VerifyEmailPage = named(() => import('../features/auth/VerifyEmailPage'), 'VerifyEmailPage')
+const ForgotPasswordPage = named(
+  () => import('../features/auth/ForgotPasswordPage'),
+  'ForgotPasswordPage',
+)
+const ResetPasswordPage = named(
+  () => import('../features/auth/ResetPasswordPage'),
+  'ResetPasswordPage',
+)
+const OnboardingPage = named(
+  () => import('../features/onboarding/OnboardingPage'),
+  'OnboardingPage',
+)
+const LogOutPage = named(() => import('../features/auth/LogOutPage'), 'LogOutPage')
+const HomePage = named(() => import('../pages/HomePage'), 'HomePage')
+
+function RootLayout() {
+  return (
+    <Suspense fallback={<FullPageSpinner />}>
+      <Outlet />
+    </Suspense>
+  )
+}
+
+const router = createBrowserRouter([
+  {
+    element: <RootLayout />,
+    children: [
+      {
+        element: <GuestOnly />,
+        children: [
+          { path: '/', element: <WelcomePage /> },
+          { path: '/signup', element: <SignUpPage /> },
+          { path: '/login', element: <LogInPage /> },
+          { path: '/forgot', element: <ForgotPasswordPage /> },
+        ],
+      },
+      // Outside GuestOnly on purpose: verifying a code signs the user in mid-flow,
+      // and these pages must finish (navigate / save password) themselves.
+      { path: '/verify', element: <VerifyEmailPage /> },
+      { path: '/reset', element: <ResetPasswordPage /> },
+      { path: '/logout', element: <LogOutPage /> },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: '/onboarding', element: <OnboardingPage /> },
+          {
+            element: <RequireOnboarded />,
+            children: [{ path: '/home', element: <HomePage /> }],
+          },
+        ],
+      },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
   },
-})
-
-const router = createBrowserRouter([{ path: '/', element: <WelcomePage /> }])
+])
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
+    <AppProviders>
       <RouterProvider router={router} />
-    </QueryClientProvider>
+    </AppProviders>
   )
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { ScriptText } from '../components/ScriptText'
 import type { Script, SindhiText } from '../lib/sindhi'
 
@@ -17,7 +18,7 @@ export function WelcomePage() {
       <ScriptText text={WELCOME} script={script} showRoman size="xl" />
       <p className="welcome__tagline">Learn to read, hear, and speak Sindhi.</p>
 
-      <div className="script-toggle" role="group" aria-label="Choose script">
+      <div className="script-toggle" role="group" aria-label="Preview script">
         <button
           type="button"
           aria-pressed={script === 'arabic'}
@@ -32,6 +33,15 @@ export function WelcomePage() {
         >
           देवनागरी
         </button>
+      </div>
+
+      <div className="welcome__actions">
+        <Link to="/signup" className="button button--primary">
+          Get started — it&apos;s free
+        </Link>
+        <Link to="/login" className="button">
+          I already have an account
+        </Link>
       </div>
     </main>
   )

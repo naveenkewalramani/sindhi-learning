@@ -30,6 +30,14 @@ pnpm dev                      # http://localhost:5173
 | `pnpm db:start` / `db:stop` | Local Supabase stack                      |
 | `pnpm db:reset`             | Re-apply migrations + seed to local DB    |
 | `pnpm db:test`              | pgTAP tests (RLS, database functions)     |
+| `pnpm test:int`             | Auth integration tests vs local Supabase  |
+| `pnpm test:e2e`             | Playwright browser smoke test             |
+| `pnpm db:types`             | Regenerate TypeScript types from schema   |
+
+## Trying it locally
+
+Emails (confirmation and reset codes) don't leave your machine: open **Mailpit** at
+http://127.0.0.1:54324 to read them. Supabase Studio (tables, users) is at http://127.0.0.1:54323.
 
 ## Security
 
