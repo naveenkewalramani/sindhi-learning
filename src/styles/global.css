@@ -1,0 +1,111 @@
+:root {
+  --font-ui: 'Inter', system-ui, sans-serif;
+  --font-arabic: 'Noto Naskh Arabic', serif;
+  --font-devanagari: 'Noto Sans Devanagari', sans-serif;
+
+  --color-bg: #fbfaf7;
+  --color-surface: #ffffff;
+  --color-text: #1f2328;
+  --color-muted: #6b7280;
+  --color-primary: #0f766e;
+  --color-primary-contrast: #ffffff;
+  --color-border: #e5e7eb;
+
+  --radius: 12px;
+  font-family: var(--font-ui);
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---- Sindhi text ---- */
+.script-text {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25em;
+}
+.sd--arabic {
+  font-family: var(--font-arabic);
+  /* Naskh needs extra line height for stacked dots and diacritics. */
+  line-height: 1.9;
+}
+.sd--devanagari {
+  font-family: var(--font-devanagari);
+  line-height: 1.6;
+}
+.sd-roman {
+  font-size: 0.45em;
+  color: var(--color-muted);
+  font-style: italic;
+}
+.script-text--md {
+  font-size: 1.5rem;
+}
+.script-text--lg {
+  font-size: 2.25rem;
+}
+.script-text--xl {
+  font-size: 3.5rem;
+}
+
+/* ---- Welcome page ---- */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  min-height: 100vh;
+  padding: 2rem;
+  text-align: center;
+}
+.welcome__tagline {
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--color-muted);
+}
+
+.script-toggle {
+  display: inline-flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.script-toggle button {
+  padding: 0.6rem 1.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+}
+.script-toggle button:nth-child(1) {
+  font-family: var(--font-arabic);
+}
+.script-toggle button:nth-child(2) {
+  font-family: var(--font-devanagari);
+}
+.script-toggle button[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+.script-toggle button:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: -3px;
+}

@@ -1,0 +1,123 @@
+# Sindhi Learning App — v1 Design
+
+Date: 2026-12-04
+Status: Approved (sections 1–2 approved in brainstorm; section 3 engineer-defined, open for review)
+
+## Goal
+
+Duolingo-style desktop web app that teaches Sindhi to English and Hindi speakers, including
+heritage speakers who understand spoken Sindhi but cannot read it.
+
+## Decisions
+
+| Area              | Decision                                                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Scripts           | Perso-Arabic **and** Devanagari; learner picks, can switch anytime. Every item stores `arabic`, `devanagari`, `roman`. |
+| Support languages | English, Hindi                                                                                                         |
+| Platform          | Desktop web only                                                                                                       |
+| Audio             | Text-to-speech, generated offline, stored in Supabase Storage. Recorded clips override TTS (`audio_source`).           |
+| Accounts          | Supabase Auth (email magic link + Google), PKCE flow                                                                   |
+| Content           | Lives in Postgres. Supabase table editor is the v1 admin UI.                                                           |
+| Stack             | Vite + React + TypeScript SPA, Supabase (Auth, Postgres, Storage), Python/uv TTS tool                                  |
+
+Out of scope for v1: mobile layout, spaced-repetition review, leaderboards, typing exercises,
+placement test, custom admin UI.
+
+## 1. Architecture and data model
+
+```
+Browser (React SPA)
+   │ supabase-js
+   ▼
+Supabase ── Auth
+        ├─ Postgres (content + progress, RLS)
+        └─ Storage (public audio bucket)
+            ▲
+tools/tts (Python, uv) — generates missing clips, uploads, writes audio_url
+```
+
+**Content tables** — readable by authenticated users; writable only via dashboard / service role.
+
+- `letters` — arabic, devanagari, roman, name, audio_url, audio_source, sort_order
+- `words` — arabic, devanagari, roman, meaning_en, meaning_hi, audio_url, audio_source
+- `sentences` — arabic, devanagari, roman, meaning_en, meaning_hi, audio_url, audio_source
+- `sentence_tokens` — sentence_id, position, word_id (tiles; guarantees script alignment)
+- `units` — title_en, title_hi, sort_order
+- `lessons` — unit_id, title_en, title_hi, kind (`alphabet` | `vocab` | `sentences`), sort_order
+- `lesson_items` — lesson_id, item_type (`letter` | `word` | `sentence`), item_id, sort_order
+
+**User tables** — RLS: owner only.
+
+- `profiles` — id (= auth.users.id), script_pref, support_lang, track (`beginner` | `heritage`),
+  xp, streak_count, last_active_date, onboarded_at
+- `lesson_progress` — user_id, lesson_id, completed_at, best_score
+
+Exercises are **generated at runtime** from lesson items; no per-exercise authoring.
+
+## 2. Learner flow
+
+1. Sign up — magic link or Google.
+2. Onboarding — script, support language, starting point (`beginner` / `heritage`).
+   Heritage track skips beginner vocab; starts at alphabet then reading known words.
+3. Home — vertical unit path; lesson unlocks when previous completes; header: streak, XP, script toggle.
+4. Lesson — 10–12 exercises:
+   - New item shown first as a teaching card (script, roman, meaning, audio).
+   - Recognition before production.
+   - Wrong answers re-queued at end; lesson ends when all answered correctly.
+   - Feedback per answer: correct/incorrect, right answer, audio.
+   - End screen: XP, accuracy, streak.
+5. Exercise types: letter recognition (both directions), translation MCQ (both directions),
+   listen-and-pick, sentence builder (tokens + 2–3 distractor tiles).
+6. Romanized hint under script — on by default, toggleable.
+
+v1 content: Unit 1 alphabet (groups of ~6 letters), Unit 2 greetings & family, Unit 3 simple sentences.
+Vocab lessons only use already-taught letters.
+
+## 3. Engineering (performance, auth, errors, testing)
+
+**Performance**
+
+- `get_lesson(lesson_id)` RPC returns items + distractor pool in one round trip.
+- Preload all lesson audio at lesson start.
+- Exercise generation: pure function, seeded RNG, client-side.
+- TanStack Query for content with long `staleTime`.
+- Self-hosted, subset Noto Naskh Arabic + Noto Sans Devanagari, preloaded, `font-display: swap`.
+- `dir="rtl"` per text element for Arabic script, not whole page.
+- Budget: < 200 KB JS gzipped initial, LCP < 1.5 s, route-level code splitting.
+
+**Auth and data integrity**
+
+- Supabase PKCE flow. `profiles` row created by trigger on `auth.users` insert.
+- RLS enabled on every table. Content: `select` for `authenticated`. User tables: `auth.uid() = user_id`.
+- XP/streak computed server-side in `complete_lesson(lesson_id, score, tz)` (security definer).
+- Only the anon key ships to the browser. Service role key used only by `tools/tts`, never committed.
+
+**Error handling**
+
+- Network failure on lesson load: retry with backoff, then friendly error with retry button.
+- `complete_lesson` failure: persist result in localStorage queue, retry on next app load / reconnect.
+- Missing audio: hide play button, exercise still works (listen-and-pick skipped for that item).
+- Auth expiry: supabase-js auto-refresh; on hard failure redirect to sign-in, preserving return path.
+
+**Testing**
+
+- Vitest unit tests for exercise engine (deterministic via seed), scoring, streak logic.
+- SQL tests (pgTAP via `supabase test db`) for RLS policies and `complete_lesson`.
+- React Testing Library for exercise components.
+- Playwright smoke test: sign in → onboarding → complete one lesson (later phase).
+
+**TTS spike (phase 6, can move earlier)**
+
+- Evaluate Meta MMS-TTS Sindhi model on ~20 words incl. implosives (ٻ ڄ ڏ ڳ).
+- Parents rate intelligibility. If poor: fall back to recorded clips for those items.
+
+## Build order
+
+0. Scaffold — repo, Vite/React/TS, lint, tests, layout, fonts, local Supabase
+1. DB schema — migrations, RLS, triggers, seed sample
+2. Exercise engine — pure TS + tests
+3. Auth + onboarding
+4. Lesson player UI
+5. Progress — `complete_lesson`, streak/XP, home path
+6. TTS spike + audio pipeline
+7. Content seeding with parents
