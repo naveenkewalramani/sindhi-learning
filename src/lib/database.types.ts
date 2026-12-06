@@ -161,6 +161,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"review_items": {
+                  Row: {
+                    "box": number,"created_at": string,"due_on": string,"id": number,"lapses": number,"last_reviewed_on": string | null,"letter_id": number | null,"reviews": number,"sentence_id": number | null,"user_id": string,"word_id": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "box"?: number,"created_at"?: string,"due_on": string,"id"?: never,"lapses"?: number,"last_reviewed_on"?: string | null,"letter_id"?: number | null,"reviews"?: number,"sentence_id"?: number | null,"user_id": string,"word_id"?: number | null
+                  }
+                  Update: {
+                    "box"?: number,"created_at"?: string,"due_on"?: string,"id"?: never,"lapses"?: number,"last_reviewed_on"?: string | null,"letter_id"?: number | null,"reviews"?: number,"sentence_id"?: number | null,"user_id"?: string,"word_id"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_items_letter_id_fkey"
+      columns: ["letter_id"]
+isOneToOne: false
+      referencedRelation: "letters"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_items_sentence_id_fkey"
+      columns: ["sentence_id"]
+isOneToOne: false
+      referencedRelation: "sentences"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_items_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_items_word_id_fkey"
+      columns: ["word_id"]
+isOneToOne: false
+      referencedRelation: "words"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"review_sessions": {
+                  Row: {
+                    "completed_at": string,"correct_count": number,"id": string,"item_count": number,"local_date": string,"user_id": string,"xp_earned": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string,"correct_count": number,"id": string,"item_count": number,"local_date": string,"user_id": string,"xp_earned": number
+                  }
+                  Update: {
+                    "completed_at"?: string,"correct_count"?: number,"id"?: string,"item_count"?: number,"local_date"?: string,"user_id"?: string,"xp_earned"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_sessions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"sentence_tokens": {
                   Row: {
                     "position": number,"sentence_id": number,"word_id": number
@@ -238,8 +296,17 @@ isOneToOne: false
             "complete_lesson":
 { Args: { "p_completion_id": string,"p_lesson_id": number,"p_score": number,"p_tz": string }; Returns: Json
                            },
+"complete_review":
+{ Args: { "p_results": Json,"p_review_id": string,"p_tz": string }; Returns: Json
+                           },
 "get_lesson":
 { Args: { "p_lesson_id": number }; Returns: Json
+                           },
+"get_review":
+{ Args: { "p_limit"?: number,"p_tz": string }; Returns: Json
+                           },
+"review_summary":
+{ Args: { "p_tz": string }; Returns: Json
                            }
           }
           Enums: {

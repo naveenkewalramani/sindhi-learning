@@ -43,6 +43,16 @@ const en = {
   loadError: 'We couldn’t load this lesson. Check your connection and try again.',
   notFound: 'This lesson doesn’t exist.',
   retry: 'Try again',
+  review: {
+    title: 'Review',
+    quit: 'Quit review',
+    progress: 'Review progress',
+    complete: 'Review done!',
+    caughtUp: 'All caught up!',
+    nothingDue: 'Nothing to review right now.',
+    comeBack: (when: string) => `Your next review is ${when}.`,
+    loadError: 'We couldn’t load your review. Check your connection and try again.',
+  },
 }
 
 type Copy = typeof en
@@ -87,6 +97,16 @@ const hi: Copy = {
   loadError: 'यह पाठ लोड नहीं हो सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।',
   notFound: 'यह पाठ मौजूद नहीं है।',
   retry: 'फिर से कोशिश करें',
+  review: {
+    title: 'दोहराई',
+    quit: 'दोहराई छोड़ें',
+    progress: 'दोहराई की प्रगति',
+    complete: 'दोहराई पूरी हुई!',
+    caughtUp: 'सब दोहरा लिया!',
+    nothingDue: 'अभी दोहराने के लिए कुछ नहीं है।',
+    comeBack: (when: string) => `अगली दोहराई ${when} है।`,
+    loadError: 'आपकी दोहराई लोड नहीं हो सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।',
+  },
 }
 
 export const lessonCopy: Record<SupportLang, Copy> = { en, hi }

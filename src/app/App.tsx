@@ -26,6 +26,7 @@ const OnboardingPage = named(
 const LogOutPage = named(() => import('../features/auth/LogOutPage'), 'LogOutPage')
 const HomePage = named(() => import('../pages/HomePage'), 'HomePage')
 const LessonPage = named(() => import('../features/lesson/LessonPage'), 'LessonPage')
+const ReviewPage = named(() => import('../features/review/ReviewPage'), 'ReviewPage')
 
 function RootLayout() {
   return (
@@ -62,6 +63,7 @@ const router = createBrowserRouter([
             children: [
               { path: '/home', element: <HomePage /> },
               { path: '/lesson/:lessonId', element: <LessonPage /> },
+              { path: '/review', element: <ReviewPage /> },
             ],
           },
         ],

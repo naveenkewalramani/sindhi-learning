@@ -3,13 +3,16 @@ import { Link } from 'react-router'
 import {
   advance,
   buildLessonPlan,
+  buildReviewPlan,
   currentStep,
   isComplete,
+  itemResults,
   mistakes,
   progress,
   score,
   startSession,
   submitAnswer,
+  type ItemResult,
   type LessonContent,
   type Response,
   type SessionState,
@@ -27,6 +30,8 @@ function reducer(state: SessionState, action: Action): SessionState {
 }
 
 export interface LessonPlayerProps {
+  /** `review`: one recall exercise per item, no teaching cards. */
+  mode?: 'lesson' | 'review'
   content: LessonContent
   title: string
   /** Fixed per run so the plan is reproducible; a new seed means a fresh shuffle. */
@@ -39,9 +44,13 @@ export interface LessonPlayerProps {
   audioUrl: (path: string) => string
   /** Rendered in the header next to the progress bar (e.g. a script toggle). */
   headerExtra?: ReactNode
-  onRestart: () => void
-  /** Called once when the last exercise is answered, with accuracy 0–100. */
-  onComplete?: (score: number) => void
+  /** Omit to hide "Practice again" on the end screen. */
+  onRestart?: () => void
+  /**
+   * Called once when the last exercise is answered, with accuracy 0–100 and,
+   * per item, whether it was right on the first try.
+   */
+  onComplete?: (score: number, items: ItemResult[]) => void
   /** Save state of this run, shown on the end screen. */
   saveStatus?: SaveStatus
 }
@@ -53,6 +62,7 @@ export type SaveStatus =
   | { state: 'failed' }
 
 export function LessonPlayer({
+  mode = 'lesson',
   content,
   title,
   seed,
@@ -66,7 +76,10 @@ export function LessonPlayer({
   onComplete,
   saveStatus,
 }: LessonPlayerProps) {
-  const plan = useMemo(() => buildLessonPlan(content, { seed }), [content, seed])
+  const plan = useMemo(
+    () => (mode === 'review' ? buildReviewPlan : buildLessonPlan)(content, { seed }),
+    [mode, content, seed],
+  )
   const [state, dispatch] = useReducer(reducer, plan, (p) => startSession(p, seed))
 
   const lookup = useMemo(() => createLookup(content), [content])
@@ -80,6 +93,10 @@ export function LessonPlayer({
 
   const done = isComplete(state)
   const finalScore = score(state)
+  const labels =
+    mode === 'review'
+      ? { quit: copy.review.quit, progress: copy.review.progress, complete: copy.review.complete }
+      : { quit: copy.quit, progress: copy.progress, complete: copy.complete }
   const reported = useRef(false)
   const onCompleteRef = useRef(onComplete)
   useEffect(() => {
@@ -89,8 +106,8 @@ export function LessonPlayer({
     // Exactly once per run (the ref also absorbs StrictMode's double effect).
     if (!done || reported.current) return
     reported.current = true
-    onCompleteRef.current?.(finalScore)
-  }, [done, finalScore])
+    onCompleteRef.current?.(finalScore, itemResults(state))
+  }, [done, finalScore, state])
 
   const step = currentStep(state)
   const percent = Math.round(progress(state) * 100)
@@ -99,13 +116,13 @@ export function LessonPlayer({
     <LessonViewContext.Provider value={view}>
       <div className="lesson">
         <header className="lesson__top">
-          <Link to="/home" className="lesson__quit" aria-label={copy.quit}>
+          <Link to="/home" className="lesson__quit" aria-label={labels.quit}>
             ✕
           </Link>
           <div
             className="progress"
             role="progressbar"
-            aria-label={copy.progress}
+            aria-label={labels.progress}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}
@@ -118,6 +135,7 @@ export function LessonPlayer({
 
         {done || !step ? (
           <LessonComplete
+            title={labels.complete}
             accuracy={finalScore}
             mistakes={mistakes(state)}
             saveStatus={saveStatus}
@@ -144,15 +162,17 @@ export function LessonPlayer({
 }
 
 function LessonComplete({
+  title,
   accuracy,
   mistakes,
   saveStatus,
   onRestart,
 }: {
+  title: string
   accuracy: number
   mistakes: number
   saveStatus?: SaveStatus
-  onRestart: () => void
+  onRestart?: () => void
 }) {
   const { copy } = useLessonView()
   return (
@@ -161,7 +181,7 @@ function LessonComplete({
         🎉
       </p>
       <h2 id="complete-title" className="complete__title">
-        {copy.complete}
+        {title}
       </h2>
       <dl className="complete__stats">
         {saveStatus?.state === 'saved' && (
@@ -193,9 +213,11 @@ function LessonComplete({
         <Link to="/home" className="button button--primary" autoFocus>
           {copy.backHome}
         </Link>
-        <button type="button" className="button" onClick={onRestart}>
-          {copy.again}
-        </button>
+        {onRestart && (
+          <button type="button" className="button" onClick={onRestart}>
+            {copy.again}
+          </button>
+        )}
       </div>
     </section>
   )

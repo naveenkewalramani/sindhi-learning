@@ -9,7 +9,7 @@ import type { AuthApi } from '../features/auth/authApi'
 import type { LessonApi } from '../features/lesson/lessonApi'
 import type { Profile, ProfileApi } from '../features/profile/profileApi'
 import type { KeyValueStore } from '../features/progress/completionQueue'
-import type { ProgressApi } from '../features/progress/progressApi'
+import type { ProgressApi, ReviewInput } from '../features/progress/progressApi'
 
 export function fakeAuth(overrides: Partial<AuthApi> = {}): AuthApi {
   return {
@@ -60,6 +60,11 @@ export function fakeLessonApi(overrides: Partial<LessonApi> = {}): LessonApi {
     getLesson: vi.fn(async () => {
       throw new Error('getLesson not stubbed')
     }),
+    getReview: vi.fn(async () => ({
+      items: [],
+      distractorPool: { letters: [], words: [] },
+      wordsById: new Map(),
+    })),
     audioUrl: (path: string) => `/audio/${path}`,
     ...overrides,
   }
@@ -75,6 +80,17 @@ export function fakeProgressApi(overrides: Partial<ProgressApi> = {}): ProgressA
       firstCompletion: true,
       bestScore: input.score,
     })),
+    getReviewSummary: vi.fn(async () => ({ due: 0, learned: 0, nextDueOn: null })),
+    completeReview: vi.fn(async (input: ReviewInput) => {
+      const correct = input.results.filter((r) => r.correct).length
+      return {
+        xpEarned: Math.max(correct, 1),
+        totalXp: Math.max(correct, 1),
+        streak: 1,
+        reviewed: input.results.length,
+        correct,
+      }
+    }),
     ...overrides,
   }
 }

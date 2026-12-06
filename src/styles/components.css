@@ -783,3 +783,28 @@ a {
     transition: none;
   }
 }
+
+.review-card {
+  margin-bottom: 1.5rem;
+}
+.review-card--due {
+  border-color: #f59e0b;
+  border-bottom-width: 4px;
+  background: #fffbeb;
+}
+.review-card--due .lesson-card__cta {
+  color: #b45309;
+}
+.review-card--idle {
+  background: transparent;
+}
+.review-card__next {
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+.review-empty {
+  text-align: center;
+}
+.review-empty__title {
+  font-size: 1.5rem;
+}
