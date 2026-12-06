@@ -1,0 +1,498 @@
+/**
+ * The v1 course. Source of truth for content: edit here, then `pnpm content:sync`.
+ *
+ * DRAFT: nothing is verified yet. `pnpm content:review` builds a sheet for a native
+ * speaker; set `verified: true` only on items they approved.
+ *
+ * Roman hints follow one scheme so letters and words agree:
+ *   bb jj dd gg  implosives (ٻ ڄ ڏ ڳ)       bh th ṭh ... aspirates
+ *   ṭ ḍ ṛ ṇ      retroflexes                 ā ī ū ē ō    long vowels
+ *   x  ġ         خ and غ (kh and gh are the aspirates ک and گھ)
+ */
+import type { Course, LetterSpec, SentenceSpec, UnitSpec, WordSpec } from './types.ts'
+
+// ---------------------------------------------------------------------------
+// Alphabet, in Sindhi order
+// ---------------------------------------------------------------------------
+const letters: LetterSpec[] = [
+  { key: 'alif', arabic: 'ا', devanagari: 'अ', roman: 'a', name: 'alif' },
+  { key: 'be', arabic: 'ب', devanagari: 'ब', roman: 'b', name: 'be' },
+  { key: 'bbe', arabic: 'ٻ', devanagari: 'ॿ', roman: 'bb', name: 'bbe' },
+  { key: 'bhe', arabic: 'ڀ', devanagari: 'भ', roman: 'bh', name: 'bhe' },
+  { key: 'te', arabic: 'ت', devanagari: 'त', roman: 't', name: 'te' },
+  { key: 'the', arabic: 'ٿ', devanagari: 'थ', roman: 'th', name: 'the' },
+  { key: 'tte', arabic: 'ٽ', devanagari: 'ट', roman: 'ṭ', name: 'ṭe' },
+  { key: 'tthe', arabic: 'ٺ', devanagari: 'ठ', roman: 'ṭh', name: 'ṭhe' },
+  { key: 'se', arabic: 'ث', devanagari: 'स', roman: 's', name: 'se' },
+  { key: 'pe', arabic: 'پ', devanagari: 'प', roman: 'p', name: 'pe' },
+  { key: 'jeem', arabic: 'ج', devanagari: 'ज', roman: 'j', name: 'jīm' },
+  { key: 'jje', arabic: 'ڄ', devanagari: 'ॼ', roman: 'jj', name: 'jje' },
+  {
+    key: 'jhe',
+    arabic: 'جھ',
+    devanagari: 'झ',
+    roman: 'jh',
+    name: 'jhe',
+    note: 'Written as two shapes (ج + ھ). Is it taught as one letter?',
+  },
+  { key: 'nye', arabic: 'ڃ', devanagari: 'ञ', roman: 'ñ', name: 'ñe' },
+  { key: 'che', arabic: 'چ', devanagari: 'च', roman: 'ch', name: 'che' },
+  { key: 'chhe', arabic: 'ڇ', devanagari: 'छ', roman: 'chh', name: 'chhe' },
+  { key: 'vado-he', arabic: 'ح', devanagari: 'ह', roman: 'h', name: 'vaḍo he' },
+  { key: 'xe', arabic: 'خ', devanagari: 'ख़', roman: 'x', name: 'xe' },
+  { key: 'dal', arabic: 'د', devanagari: 'द', roman: 'd', name: 'dāl' },
+  { key: 'dhal', arabic: 'ڌ', devanagari: 'ध', roman: 'dh', name: 'dhāl' },
+  { key: 'ddal', arabic: 'ڏ', devanagari: 'ॾ', roman: 'dd', name: 'ddāl' },
+  { key: 'rdal', arabic: 'ڊ', devanagari: 'ड', roman: 'ḍ', name: 'ḍāl' },
+  { key: 'rdhal', arabic: 'ڍ', devanagari: 'ढ', roman: 'ḍh', name: 'ḍhāl' },
+  { key: 'zal', arabic: 'ذ', devanagari: 'ज़', roman: 'z', name: 'zāl' },
+  { key: 're', arabic: 'ر', devanagari: 'र', roman: 'r', name: 're' },
+  { key: 'rre', arabic: 'ڙ', devanagari: 'ड़', roman: 'ṛ', name: 'ṛe' },
+  { key: 'ze', arabic: 'ز', devanagari: 'ज़', roman: 'z', name: 'ze' },
+  { key: 'zhe', arabic: 'ژ', devanagari: 'झ़', roman: 'zh', name: 'zhe' },
+  { key: 'seen', arabic: 'س', devanagari: 'स', roman: 's', name: 'sīn' },
+  { key: 'sheen', arabic: 'ش', devanagari: 'श', roman: 'sh', name: 'shīn' },
+  { key: 'suad', arabic: 'ص', devanagari: 'स', roman: 's', name: 'suād' },
+  { key: 'zuad', arabic: 'ض', devanagari: 'ज़', roman: 'z', name: 'zuād' },
+  { key: 'toe', arabic: 'ط', devanagari: 'त', roman: 't', name: 'toe' },
+  { key: 'zoe', arabic: 'ظ', devanagari: 'ज़', roman: 'z', name: 'zoe' },
+  {
+    key: 'ain',
+    arabic: 'ع',
+    devanagari: 'अ',
+    roman: 'ʿ',
+    name: 'ain',
+    note: 'Silent or a catch in the throat? The hint shows ʿ.',
+  },
+  { key: 'ghain', arabic: 'غ', devanagari: 'ग़', roman: 'ġ', name: 'ġain' },
+  { key: 'fe', arabic: 'ف', devanagari: 'फ़', roman: 'f', name: 'fe' },
+  { key: 'phe', arabic: 'ڦ', devanagari: 'फ', roman: 'ph', name: 'phe' },
+  { key: 'qaf', arabic: 'ق', devanagari: 'क़', roman: 'q', name: 'qāf' },
+  { key: 'kaf', arabic: 'ڪ', devanagari: 'क', roman: 'k', name: 'kāf' },
+  { key: 'khe', arabic: 'ک', devanagari: 'ख', roman: 'kh', name: 'khe' },
+  { key: 'gaf', arabic: 'گ', devanagari: 'ग', roman: 'g', name: 'gāf' },
+  { key: 'gge', arabic: 'ڳ', devanagari: 'ॻ', roman: 'gg', name: 'gge' },
+  {
+    key: 'ghe',
+    arabic: 'گھ',
+    devanagari: 'घ',
+    roman: 'gh',
+    name: 'ghe',
+    note: 'Written as two shapes (گ + ھ). Is it taught as one letter?',
+  },
+  { key: 'nge', arabic: 'ڱ', devanagari: 'ङ', roman: 'ṅ', name: 'ṅe' },
+  { key: 'lam', arabic: 'ل', devanagari: 'ल', roman: 'l', name: 'lām' },
+  { key: 'meem', arabic: 'م', devanagari: 'म', roman: 'm', name: 'mīm' },
+  { key: 'noon', arabic: 'ن', devanagari: 'न', roman: 'n', name: 'nūn' },
+  { key: 'rnoon', arabic: 'ڻ', devanagari: 'ण', roman: 'ṇ', name: 'ṇūn' },
+  { key: 'vav', arabic: 'و', devanagari: 'व', roman: 'v', name: 'vāu' },
+  { key: 'he', arabic: 'ه', devanagari: 'ह', roman: 'h', name: 'he' },
+  {
+    key: 'hamzo',
+    arabic: 'ء',
+    devanagari: 'ॽ',
+    roman: 'ʾ',
+    name: 'hamzo',
+    note: 'Some charts leave hamza out of the 52 letters. Keep it?',
+  },
+  { key: 'ye', arabic: 'ي', devanagari: 'य', roman: 'y', name: 'ye' },
+]
+
+// ---------------------------------------------------------------------------
+// Words. Inflected forms are separate words (e.g. my-m / my-f).
+// ---------------------------------------------------------------------------
+const words: WordSpec[] = [
+  // Greetings
+  { key: 'hello', arabic: 'سلام', devanagari: 'सलाम', roman: 'salām', en: 'hello', hi: 'नमस्ते' },
+  { key: 'yes', arabic: 'ها', devanagari: 'हा', roman: 'hā', en: 'yes', hi: 'हाँ' },
+  { key: 'no', arabic: 'نه', devanagari: 'न', roman: 'na', en: 'no', hi: 'नहीं' },
+  {
+    key: 'thank-you',
+    arabic: 'مهرباني',
+    devanagari: 'महरबानी',
+    roman: 'meharbānī',
+    en: 'thank you',
+    hi: 'धन्यवाद',
+    note: 'Is this what you would say for "thank you"? Also "please" in some uses?',
+  },
+  {
+    key: 'goodbye',
+    arabic: 'خدا حافظ',
+    devanagari: 'ख़ुदा हाफ़िज़',
+    roman: 'khudā hāfiz',
+    en: 'goodbye',
+    hi: 'अलविदा',
+    note: 'Is there a more everyday Sindhi goodbye?',
+  },
+  {
+    key: 'welcome',
+    arabic: 'ڀلي ڪري آيا',
+    devanagari: 'भली करे आया',
+    roman: 'bhalī karē āyā',
+    en: 'welcome',
+    hi: 'स्वागत है',
+  },
+  // Family
+  { key: 'father', arabic: 'بابا', devanagari: 'बाबा', roman: 'bābā', en: 'father', hi: 'पिता' },
+  {
+    key: 'mother',
+    arabic: 'امڙ',
+    devanagari: 'अमड़',
+    roman: 'amaṛ',
+    en: 'mother',
+    hi: 'माँ',
+    note: 'Or ماءُ (māu) / امان (amān)? Which do you say to your own mother?',
+  },
+  { key: 'brother', arabic: 'ڀاءُ', devanagari: 'भाउ', roman: 'bhāu', en: 'brother', hi: 'भाई' },
+  { key: 'sister', arabic: 'ڀيڻ', devanagari: 'भेण', roman: 'bheṇa', en: 'sister', hi: 'बहन' },
+  { key: 'son', arabic: 'پٽ', devanagari: 'पुटु', roman: 'puṭu', en: 'son', hi: 'बेटा' },
+  {
+    key: 'daughter',
+    arabic: 'ڌيءَ',
+    devanagari: 'धीअ',
+    roman: 'dhīa',
+    en: 'daughter',
+    hi: 'बेटी',
+  },
+  {
+    key: 'grandfather-paternal',
+    arabic: 'ڏاڏو',
+    devanagari: 'ॾाॾो',
+    roman: 'ddāddo',
+    en: "grandfather (father's side)",
+    hi: 'दादा',
+  },
+  {
+    key: 'grandmother-paternal',
+    arabic: 'ڏاڏي',
+    devanagari: 'ॾाॾी',
+    roman: 'ddāddī',
+    en: "grandmother (father's side)",
+    hi: 'दादी',
+  },
+  {
+    key: 'grandfather-maternal',
+    arabic: 'نانو',
+    devanagari: 'नानो',
+    roman: 'nāno',
+    en: "grandfather (mother's side)",
+    hi: 'नाना',
+  },
+  {
+    key: 'grandmother-maternal',
+    arabic: 'ناني',
+    devanagari: 'नानी',
+    roman: 'nānī',
+    en: "grandmother (mother's side)",
+    hi: 'नानी',
+  },
+  {
+    key: 'uncle-paternal',
+    arabic: 'چاچو',
+    devanagari: 'चाचो',
+    roman: 'chācho',
+    en: "uncle (father's brother)",
+    hi: 'चाचा',
+  },
+  {
+    key: 'aunt-maternal',
+    arabic: 'ماسي',
+    devanagari: 'मासी',
+    roman: 'māsī',
+    en: "aunt (mother's sister)",
+    hi: 'मौसी',
+  },
+  // Sentence words
+  { key: 'i', arabic: 'مان', devanagari: 'मां', roman: 'mān', en: 'I', hi: 'मैं' },
+  {
+    key: 'fine',
+    arabic: 'ٺيڪ',
+    devanagari: 'ठीक',
+    roman: 'ṭhīk',
+    en: 'fine',
+    hi: 'ठीक',
+    note: 'Pronounced ṭhīk or ṭhīku?',
+  },
+  { key: 'am', arabic: 'آهيان', devanagari: 'आहियां', roman: 'āhiyān', en: 'am', hi: 'हूँ' },
+  { key: 'you', arabic: 'تون', devanagari: 'तूं', roman: 'tūn', en: 'you', hi: 'तुम' },
+  {
+    key: 'how',
+    arabic: 'ڪيئن',
+    devanagari: 'कीअं',
+    roman: 'kīan',
+    en: 'how',
+    hi: 'कैसे',
+    note: 'Spelled ڪيئن? Some write ڪئين.',
+  },
+  {
+    key: 'are-you',
+    arabic: 'آهين',
+    devanagari: 'आहीं',
+    roman: 'āhīn',
+    en: 'are (with "you")',
+    hi: 'हो',
+  },
+  {
+    key: 'this',
+    arabic: 'هي',
+    devanagari: 'ही',
+    roman: 'hī',
+    en: 'this',
+    hi: 'यह',
+    note: 'Or هيءُ (hīu) for masculine and هيءَ (hīa) for feminine?',
+  },
+  {
+    key: 'my-m',
+    arabic: 'منهنجو',
+    devanagari: 'मुंहिंजो',
+    roman: 'munhinjo',
+    en: 'my (for a man or boy)',
+    hi: 'मेरा',
+  },
+  {
+    key: 'my-f',
+    arabic: 'منهنجي',
+    devanagari: 'मुंहिंजी',
+    roman: 'munhinjī',
+    en: 'my (for a woman or girl)',
+    hi: 'मेरी',
+  },
+  { key: 'is', arabic: 'آهي', devanagari: 'आहे', roman: 'āhe', en: 'is', hi: 'है' },
+  { key: 'who', arabic: 'ڪير', devanagari: 'केर', roman: 'kēr', en: 'who', hi: 'कौन' },
+  { key: 'he', arabic: 'هو', devanagari: 'हू', roman: 'hū', en: 'he', hi: 'वह (पुरुष)' },
+  { key: 'she', arabic: 'هوءَ', devanagari: 'हूअ', roman: 'hūa', en: 'she', hi: 'वह (स्त्री)' },
+]
+
+// ---------------------------------------------------------------------------
+// Sentences
+// ---------------------------------------------------------------------------
+const sentences: SentenceSpec[] = [
+  { key: 'i-am-fine', words: ['i', 'fine', 'am'], en: 'I am fine', hi: 'मैं ठीक हूँ' },
+  {
+    key: 'how-are-you',
+    words: ['you', 'how', 'are-you'],
+    question: true,
+    en: 'How are you?',
+    hi: 'तुम कैसे हो?',
+    note: 'Would you say تون ڪيئن آهين؟ to a friend and اوهان ڪيئن آهيو؟ to an elder?',
+  },
+  {
+    key: 'this-is-my-brother',
+    words: ['this', 'my-m', 'brother', 'is'],
+    en: 'This is my brother',
+    hi: 'यह मेरा भाई है',
+  },
+  {
+    key: 'this-is-my-sister',
+    words: ['this', 'my-f', 'sister', 'is'],
+    en: 'This is my sister',
+    hi: 'यह मेरी बहन है',
+  },
+  {
+    key: 'this-is-my-father',
+    words: ['this', 'my-m', 'father', 'is'],
+    en: 'This is my father',
+    hi: 'यह मेरे पिता हैं',
+    note: 'For an elder, is آهي right or would you use آهن (respectful)?',
+  },
+  {
+    key: 'who-is-this',
+    words: ['this', 'who', 'is'],
+    question: true,
+    en: 'Who is this?',
+    hi: 'यह कौन है?',
+  },
+  {
+    key: 'she-is-my-mother',
+    words: ['she', 'my-f', 'mother', 'is'],
+    en: 'She is my mother',
+    hi: 'वह मेरी माँ है',
+  },
+  {
+    key: 'he-is-my-son',
+    words: ['he', 'my-m', 'son', 'is'],
+    en: 'He is my son',
+    hi: 'वह मेरा बेटा है',
+  },
+]
+
+// ---------------------------------------------------------------------------
+// Course structure. Slugs are permanent (learner progress points at them).
+// ---------------------------------------------------------------------------
+const letterRefs = (...keys: string[]) => keys.map((k) => `letter:${k}` as const)
+
+const units: UnitSpec[] = [
+  {
+    slug: 'alphabet-1',
+    en: 'The alphabet',
+    hi: 'वर्णमाला',
+    lessons: [
+      {
+        slug: 'letters-a-th',
+        en: 'Letters ا – ٿ',
+        hi: 'अक्षर ا – ٿ',
+        kind: 'alphabet',
+        items: letterRefs('alif', 'be', 'bbe', 'bhe', 'te', 'the'),
+      },
+      {
+        slug: 'letters-tt-jj',
+        en: 'Letters ٽ – ڄ',
+        hi: 'अक्षर ٽ – ڄ',
+        kind: 'alphabet',
+        items: letterRefs('tte', 'tthe', 'se', 'pe', 'jeem', 'jje'),
+      },
+      {
+        slug: 'letters-jh-x',
+        en: 'Letters جھ – خ',
+        hi: 'अक्षर جھ – خ',
+        kind: 'alphabet',
+        items: letterRefs('jhe', 'nye', 'che', 'chhe', 'vado-he', 'xe'),
+      },
+      {
+        slug: 'letters-d-z',
+        en: 'Letters د – ذ',
+        hi: 'अक्षर د – ذ',
+        kind: 'alphabet',
+        items: letterRefs('dal', 'dhal', 'ddal', 'rdal', 'rdhal', 'zal'),
+      },
+      {
+        slug: 'letters-r-sh',
+        en: 'Letters ر – ش',
+        hi: 'अक्षर ر – ش',
+        kind: 'alphabet',
+        items: letterRefs('re', 'rre', 'ze', 'zhe', 'seen', 'sheen'),
+      },
+      {
+        slug: 'letters-s-gh',
+        en: 'Letters ص – غ',
+        hi: 'अक्षर ص – غ',
+        kind: 'alphabet',
+        items: letterRefs('suad', 'zuad', 'toe', 'zoe', 'ain', 'ghain'),
+      },
+      {
+        slug: 'letters-f-g',
+        en: 'Letters ف – گ',
+        hi: 'अक्षर ف – گ',
+        kind: 'alphabet',
+        items: letterRefs('fe', 'phe', 'qaf', 'kaf', 'khe', 'gaf'),
+      },
+      {
+        slug: 'letters-gg-n',
+        en: 'Letters ڳ – ن',
+        hi: 'अक्षर ڳ – ن',
+        kind: 'alphabet',
+        items: letterRefs('gge', 'ghe', 'nge', 'lam', 'meem', 'noon'),
+      },
+      {
+        slug: 'letters-nn-y',
+        en: 'Letters ڻ – ي',
+        hi: 'अक्षर ڻ – ي',
+        kind: 'alphabet',
+        items: letterRefs('rnoon', 'vav', 'he', 'hamzo', 'ye'),
+      },
+    ],
+  },
+  {
+    slug: 'greetings-family',
+    en: 'Greetings & family',
+    hi: 'अभिवादन और परिवार',
+    lessons: [
+      {
+        slug: 'greetings',
+        en: 'Greetings',
+        hi: 'अभिवादन',
+        kind: 'vocab',
+        items: [
+          'word:hello',
+          'word:yes',
+          'word:no',
+          'word:thank-you',
+          'word:goodbye',
+          'word:welcome',
+        ],
+      },
+      {
+        slug: 'family',
+        en: 'Family',
+        hi: 'परिवार',
+        kind: 'vocab',
+        items: [
+          'word:father',
+          'word:mother',
+          'word:brother',
+          'word:sister',
+          'word:son',
+          'word:daughter',
+        ],
+      },
+      {
+        slug: 'grandparents',
+        en: 'Grandparents, aunts & uncles',
+        hi: 'दादा-दादी, नाना-नानी',
+        kind: 'vocab',
+        items: [
+          'word:grandfather-paternal',
+          'word:grandmother-paternal',
+          'word:grandfather-maternal',
+          'word:grandmother-maternal',
+          'word:uncle-paternal',
+          'word:aunt-maternal',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'simple-sentences',
+    en: 'Simple sentences',
+    hi: 'सरल वाक्य',
+    lessons: [
+      {
+        slug: 'how-are-you',
+        en: 'How are you?',
+        hi: 'आप कैसे हैं?',
+        kind: 'sentences',
+        items: [
+          'word:i',
+          'word:fine',
+          'word:am',
+          'word:you',
+          'word:how',
+          'word:are-you',
+          'sentence:i-am-fine',
+          'sentence:how-are-you',
+        ],
+      },
+      {
+        slug: 'this-is-my-family',
+        en: 'This is my family',
+        hi: 'यह मेरा परिवार है',
+        kind: 'sentences',
+        items: [
+          'word:this',
+          'word:my-m',
+          'word:my-f',
+          'word:is',
+          'sentence:this-is-my-brother',
+          'sentence:this-is-my-sister',
+          'sentence:this-is-my-father',
+        ],
+      },
+      {
+        slug: 'who-is-this',
+        en: 'Who is this?',
+        hi: 'यह कौन है?',
+        kind: 'sentences',
+        items: [
+          'word:who',
+          'word:he',
+          'word:she',
+          'sentence:who-is-this',
+          'sentence:she-is-my-mother',
+          'sentence:he-is-my-son',
+        ],
+      },
+    ],
+  },
+]
+
+export const course: Course = { letters, words, sentences, units }

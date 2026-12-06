@@ -101,14 +101,16 @@ select throws_ok(
   '23514', null, 'a lesson item must reference exactly one letter, word, or sentence'
 );
 select throws_ok(
-  $$update public.words set audio_path = 'words/ha.mp3' where arabic = 'ها'$$,
+  $$update public.words set audio_path = 'words/x.mp3' where id = (select min(id) from public.words)$$,
   '23514', null, 'audio_path requires audio_source'
 );
 
+-- Holds for any valid course (src/content validates the same rule before syncing).
 select is(
-  (select count(*)::int from public.sentence_tokens),
-  3,
-  'seeded sample sentence has three tiles'
+  (select count(*)::int from public.sentences s
+   where (select count(*) from public.sentence_tokens t where t.sentence_id = s.id) < 2),
+  0,
+  'every sentence has at least two tiles'
 );
 
 select * from finish();

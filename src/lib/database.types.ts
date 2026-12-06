@@ -135,14 +135,14 @@ isOneToOne: false
                   ]
                 },"letters": {
                   Row: {
-                    "arabic": string,"audio_path": string | null,"audio_source": Database["public"]['Enums']["audio_source"] | null,"created_at": string,"devanagari": string,"id": number,"name": string,"roman": string,"sort_order": number,"updated_at": string,"verified": boolean
+                    "arabic": string,"audio_path": string | null,"audio_source": Database["public"]['Enums']["audio_source"] | null,"created_at": string,"devanagari": string,"id": number,"key": string,"name": string,"roman": string,"sort_order": number,"updated_at": string,"verified": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "arabic": string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari": string,"id"?: never,"name": string,"roman": string,"sort_order": number,"updated_at"?: string,"verified"?: boolean
+                    "arabic": string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari": string,"id"?: never,"key": string,"name": string,"roman": string,"sort_order": number,"updated_at"?: string,"verified"?: boolean
                   }
                   Update: {
-                    "arabic"?: string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari"?: string,"id"?: never,"name"?: string,"roman"?: string,"sort_order"?: number,"updated_at"?: string,"verified"?: boolean
+                    "arabic"?: string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari"?: string,"id"?: never,"key"?: string,"name"?: string,"roman"?: string,"sort_order"?: number,"updated_at"?: string,"verified"?: boolean
                   }
                   Relationships: [
                     
@@ -189,14 +189,14 @@ isOneToOne: false
                   ]
                 },"sentences": {
                   Row: {
-                    "arabic": string,"audio_path": string | null,"audio_source": Database["public"]['Enums']["audio_source"] | null,"created_at": string,"devanagari": string,"id": number,"meaning_en": string,"meaning_hi": string,"roman": string,"updated_at": string,"verified": boolean
+                    "arabic": string,"audio_path": string | null,"audio_source": Database["public"]['Enums']["audio_source"] | null,"created_at": string,"devanagari": string,"id": number,"key": string,"meaning_en": string,"meaning_hi": string,"roman": string,"updated_at": string,"verified": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "arabic": string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari": string,"id"?: never,"meaning_en": string,"meaning_hi": string,"roman": string,"updated_at"?: string,"verified"?: boolean
+                    "arabic": string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari": string,"id"?: never,"key": string,"meaning_en": string,"meaning_hi": string,"roman": string,"updated_at"?: string,"verified"?: boolean
                   }
                   Update: {
-                    "arabic"?: string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari"?: string,"id"?: never,"meaning_en"?: string,"meaning_hi"?: string,"roman"?: string,"updated_at"?: string,"verified"?: boolean
+                    "arabic"?: string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari"?: string,"id"?: never,"key"?: string,"meaning_en"?: string,"meaning_hi"?: string,"roman"?: string,"updated_at"?: string,"verified"?: boolean
                   }
                   Relationships: [
                     
@@ -217,14 +217,14 @@ isOneToOne: false
                   ]
                 },"words": {
                   Row: {
-                    "arabic": string,"audio_path": string | null,"audio_source": Database["public"]['Enums']["audio_source"] | null,"created_at": string,"devanagari": string,"id": number,"meaning_en": string,"meaning_hi": string,"roman": string,"updated_at": string,"verified": boolean
+                    "arabic": string,"audio_path": string | null,"audio_source": Database["public"]['Enums']["audio_source"] | null,"created_at": string,"devanagari": string,"id": number,"key": string,"meaning_en": string,"meaning_hi": string,"roman": string,"updated_at": string,"verified": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "arabic": string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari": string,"id"?: never,"meaning_en": string,"meaning_hi": string,"roman": string,"updated_at"?: string,"verified"?: boolean
+                    "arabic": string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari": string,"id"?: never,"key": string,"meaning_en": string,"meaning_hi": string,"roman": string,"updated_at"?: string,"verified"?: boolean
                   }
                   Update: {
-                    "arabic"?: string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari"?: string,"id"?: never,"meaning_en"?: string,"meaning_hi"?: string,"roman"?: string,"updated_at"?: string,"verified"?: boolean
+                    "arabic"?: string,"audio_path"?: string | null,"audio_source"?: Database["public"]['Enums']["audio_source"] | null,"created_at"?: string,"devanagari"?: string,"id"?: never,"key"?: string,"meaning_en"?: string,"meaning_hi"?: string,"roman"?: string,"updated_at"?: string,"verified"?: boolean
                   }
                   Relationships: [
                     

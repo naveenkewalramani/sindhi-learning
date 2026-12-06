@@ -38,3 +38,6 @@ supabase/.branches
 
 # Leftover test artifacts
 test-results
+
+# Generated review sheets
+out

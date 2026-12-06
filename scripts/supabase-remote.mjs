@@ -2,7 +2,7 @@
 // Runs Supabase operations against the hosted project, using credentials from
 // .env / .env.local. Secrets stay out of package.json and shell history.
 //
-//   node scripts/supabase-remote.mjs <migrate|types|test|seed|auth-push>
+//   node scripts/supabase-remote.mjs <migrate|types|test|auth-push>
 import { spawnSync } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
 
@@ -35,7 +35,6 @@ function run(command, args, { capture = false } = {}) {
 }
 
 const supabase = (args, options) => run('pnpm', ['exec', 'supabase', ...args], options)
-const psql = (args, options) => run('psql', [dbUrl(), '-v', 'ON_ERROR_STOP=1', ...args], options)
 
 const commands = {
   /** Applies only migrations not yet recorded in supabase_migrations.schema_migrations. */
@@ -55,19 +54,6 @@ const commands = {
   /** pgTAP tests: each file runs in a transaction that is rolled back. */
   test() {
     supabase(['test', 'db', `--remote=${dbUrl()}`])
-  },
-
-  /** One-time sample content. Skips if content exists, so re-running never duplicates rows. */
-  seed() {
-    const count = Number(
-      psql(['-tAc', 'select count(*) from public.letters'], { capture: true }).trim(),
-    )
-    if (count > 0) {
-      console.log(`↷ Skipped: hosted database already has content (${count} letters).`)
-      return
-    }
-    psql(['--single-transaction', '-q', '-f', 'supabase/seed.sql'])
-    console.log('✔ Sample content loaded.')
   },
 
   /** Pushes auth settings + email templates from supabase/config.jsonc. Shows a diff first. */

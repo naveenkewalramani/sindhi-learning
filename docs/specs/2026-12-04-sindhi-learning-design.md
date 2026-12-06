@@ -17,7 +17,7 @@ heritage speakers who understand spoken Sindhi but cannot read it.
 | Platform          | Desktop web only                                                                                                                                  |
 | Audio             | Text-to-speech, generated offline, stored in Supabase Storage. Recorded clips override TTS (`audio_source`).                                      |
 | Accounts          | Open sign-up, email + password. Email confirmed with a 6-digit code; password reset by 6-digit code. No magic links, no invites, no Google in v1. |
-| Content           | Lives in Postgres. Supabase table editor is the v1 admin UI.                                                                                      |
+| Content           | Authored in `src/content/course.ts` (typed, validated in tests) and synced to Postgres by `pnpm content:sync`. Not edited in the table editor.    |
 | Stack             | Vite + React + TypeScript SPA, Supabase (Auth, Postgres, Storage), Python/uv TTS tool                                                             |
 
 Out of scope for v1: mobile layout, spaced-repetition review, leaderboards, typing exercises,
@@ -61,7 +61,8 @@ Exercises are **generated at runtime** from lesson items; no per-exercise author
 
 1. Sign up — email + password (min 8 chars) → 6-digit code emailed → confirm. Existing email → "You already have an account, please log in". Log in with email + password; unconfirmed accounts are sent back to code entry with a fresh code. Forgot password → 6-digit code → new password.
 2. Onboarding — script, support language, starting point (`beginner` / `heritage`).
-   Heritage track skips beginner vocab; starts at alphabet then reading known words.
+   v1: both tracks follow the same path; heritage only changes hints (romanization on request).
+   Skipping lessons for heritage learners is on the roadmap.
 3. Home — vertical unit path; lesson unlocks when previous completes; header: streak, XP, script toggle.
 4. Lesson — 10–12 exercises:
    - New item shown first as a teaching card (script, roman, meaning, audio).
@@ -139,11 +140,34 @@ Vocab lessons only use already-taught letters.
   done; done lessons stay open for practice. Judged per lesson, so content added later is slotted in
   without re-locking finished lessons. Enforced in the client only (content order may change), not
   by `complete_lesson`.
-- Heritage-track skipping of beginner vocab is not implemented yet: no lesson is marked
-  beginner-only. Revisit with phase 7 content (e.g. a `lessons.track` column).
+- Heritage learners skip nothing in v1 (product decision, 2026-12-07). See Roadmap.
 - Saving: the result is queued in localStorage _before_ the request; removed on success or on a
   permanent rejection (bad score, unknown lesson, reused id). Otherwise retried on app load and on
   the browser's `online` event.
+
+## Content (phase 7)
+
+- Source of truth: `src/content/course.ts`. Validation (`src/content/validate.ts`, run by
+  `pnpm test` and before every sync) checks scripts, duplicates, distinct meanings, 3–8 items
+  per lesson, each item taught exactly once, and teaching order: words use only letters from
+  earlier lessons, and sentences use only words already taught. Sentence text is derived from
+  its words, so the tiles always match.
+- Stable keys: letters, words and sentences have a `key` column, and units and lessons a
+  `slug`. A spelling fix keeps the key, so the row id, audio and progress stay attached.
+- `pnpm content:sync` runs `supabase/content/sync.sql` in one transaction. It upserts by
+  key, rebuilds lesson items and tiles, and deletes rows missing from the file. It aborts
+  rather than delete a lesson with learner progress or an item with a recorded clip. A text
+  change clears the TTS clip, and a recorded clip is flagged for re-checking.
+  `--dry-run` previews the changes.
+- Native-speaker review: `pnpm content:review` writes a self-contained HTML sheet. Each
+  card has ✓/✗ and a correction field. Answers are saved on the device and reset if the
+  text changes. "Copy results" produces the text to send back. Approved items get
+  `verified: true`.
+- v1 draft: Unit 1 has the whole alphabet (53 letters including ء, in 9 lessons). Unit 2 has
+  greetings, family, grandparents, aunts and uncles. Unit 3 has three sentence lessons. Every
+  item is unverified, and open questions are marked with `note`.
+- pgTAP tests build their own fixture course (negative sort orders), so they never depend
+  on real content.
 
 ## Environments and migrations
 
@@ -174,3 +198,11 @@ Vocab lessons only use already-taught letters.
 5. Progress — `complete_lesson`, streak/XP, home path
 6. TTS spike + audio pipeline
 7. Content seeding with parents
+
+## Roadmap (after v1)
+
+- **Heritage skips.** Let heritage learners skip lessons they already know by ear. Decide
+  which ones (e.g. Unit 2 vocab, never the alphabet) and how: a `lessons.track` column, or a
+  short placement check. Decided 2026-12-07: no skips in v1.
+- Dev/prod Supabase split before real users; custom SMTP for auth emails.
+- Playwright smoke test: sign in → onboarding → complete one lesson.

@@ -1,4 +1,4 @@
-// Test fixtures mirroring supabase/seed.sql.
+// Test fixtures: a small slice of the course (see src/content/course.ts).
 import type { LessonContent, Letter, Sentence, Word } from './types'
 
 export const letters: Letter[] = [

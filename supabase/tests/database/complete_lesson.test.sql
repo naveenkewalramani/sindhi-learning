@@ -7,10 +7,17 @@ insert into auth.users (id, email) values
   ('33333333-3333-3333-3333-333333333333', 'mira@test.local'),
   ('44444444-4444-4444-4444-444444444444', 'dev@test.local');
 
+-- Two fixture lessons, so the test does not depend on the real course.
+insert into public.units (slug, title_en, title_hi, sort_order) values ('test-unit', 'T', 'T', -1);
+insert into public.lessons (unit_id, slug, title_en, title_hi, kind, sort_order)
+select u.id, l.slug, l.slug, l.slug, 'vocab', l.ord
+from (values ('test-lesson', 1), ('test-other', 2)) as l (slug, ord)
+cross join public.units u where u.slug = 'test-unit';
+
 create temp table t as
 select
-  (select id from public.lessons where slug = 'greetings') as lesson,
-  (select id from public.lessons where slug = 'family') as other,
+  (select id from public.lessons where slug = 'test-lesson') as lesson,
+  (select id from public.lessons where slug = 'test-other') as other,
   'aaaaaaaa-0000-0000-0000-000000000001'::uuid as run1,
   'aaaaaaaa-0000-0000-0000-000000000002'::uuid as run2,
   'aaaaaaaa-0000-0000-0000-000000000003'::uuid as run3;

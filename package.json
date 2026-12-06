@@ -17,8 +17,10 @@
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "db:types": "node scripts/supabase-remote.mjs types",
     "db:migrate": "node scripts/supabase-remote.mjs migrate",
-    "db:seed": "node scripts/supabase-remote.mjs seed",
-    "auth:push": "node scripts/supabase-remote.mjs auth-push"
+    "auth:push": "node scripts/supabase-remote.mjs auth-push",
+    "content:check": "node scripts/content.ts check",
+    "content:sync": "node scripts/content.ts sync",
+    "content:review": "node scripts/content.ts review"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

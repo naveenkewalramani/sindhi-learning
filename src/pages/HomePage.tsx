@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router'
 import { ScriptText } from '../components/ScriptText'
 import { ScriptToggle } from '../components/ScriptToggle'
+import { WELCOME } from '../content/phrases'
 import { useCourse } from '../features/lesson/useLesson'
 import { useProfile, useUpdateProfile } from '../features/profile/useProfile'
 import { buildPath, type PathLesson } from '../features/progress/path'
@@ -9,9 +10,6 @@ import { useProgress } from '../features/progress/useProgress'
 import type { Database } from '../lib/database.types'
 
 type LessonKind = Database['public']['Enums']['lesson_kind']
-
-// Placeholder copy — to be verified by a native speaker before launch.
-const WELCOME = { arabic: 'ڀلي ڪري آيا', devanagari: 'भली करे आया', roman: 'bhalī karē āyā' }
 
 const COPY = {
   en: {
