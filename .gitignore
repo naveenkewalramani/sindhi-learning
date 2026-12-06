@@ -28,13 +28,13 @@ dist-ssr
 .env.*
 !.env.example
 
-# Supabase local
+# Supabase CLI cache
 supabase/.temp
 supabase/.branches
 
 # Assistant memory
 .remember
 
-# Playwright
+
+# Leftover test artifacts
 test-results
-playwright-report

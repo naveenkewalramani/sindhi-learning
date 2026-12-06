@@ -118,6 +118,25 @@ Vocab lessons only use already-taught letters.
 - Evaluate Meta MMS-TTS Sindhi model on ~20 words incl. implosives (ٻ ڄ ڏ ڳ).
 - Parents rate intelligibility. If poor: fall back to recorded clips for those items.
 
+## Environments and migrations
+
+- App and tooling use one hosted Supabase project (no local Docker stack). Credentials in
+  gitignored `.env.local`; only `VITE_*` values reach the browser.
+- `pnpm dev` / `pnpm preview` run `scripts/supabase-remote.mjs migrate` first →
+  `supabase db push --remote=$SUPABASE_DB_URL`. Applied migrations are tracked in
+  `supabase_migrations.schema_migrations`; only new files run. Failure blocks startup.
+  `pnpm build` never migrates.
+- Auth settings and email templates are config-as-code (`supabase/config.jsonc` →
+  `pnpm auth:push`).
+- Risk accepted for now: a single database means migrations run from a laptop against
+  the only (future production) database. Before real users: split dev/prod projects,
+  prod migrations via CI only.
+- Built-in Supabase email reaches team members only; custom SMTP (e.g. Resend) required
+  before open sign-up for others.
+- Auth integration and browser tests were removed with the local stack; reinstate
+  against hosted using the admin API (`generateLink` returns the email OTP) with
+  per-test user cleanup.
+
 ## Build order
 
 0. Scaffold — repo, Vite/React/TS, lint, tests, layout, fonts, local Supabase

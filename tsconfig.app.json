@@ -25,6 +25,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"],
-  "exclude": ["src/**/*.int.test.ts", "src/test/mailpit.ts"]
+  "include": ["src"]
 }

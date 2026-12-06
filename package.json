@@ -4,23 +4,21 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/supabase-remote.mjs migrate && vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview",
+    "preview": "node scripts/supabase-remote.mjs migrate && vite preview",
     "lint": "oxlint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:start": "supabase start",
-    "db:stop": "supabase stop",
-    "db:reset": "supabase db reset",
-    "db:test": "supabase test db",
+    "db:test": "node scripts/supabase-remote.mjs test",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
-    "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
-    "test:int": "vitest run --config vitest.integration.config.ts",
-    "test:e2e": "playwright test"
+    "db:types": "node scripts/supabase-remote.mjs types",
+    "db:migrate": "node scripts/supabase-remote.mjs migrate",
+    "db:seed": "node scripts/supabase-remote.mjs seed",
+    "auth:push": "node scripts/supabase-remote.mjs auth-push"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
@@ -33,7 +31,6 @@
     "react-router": "^8.5.3"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
