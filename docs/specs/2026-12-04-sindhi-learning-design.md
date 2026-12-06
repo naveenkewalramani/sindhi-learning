@@ -114,10 +114,20 @@ Vocab lessons only use already-taught letters.
 - React Testing Library for exercise components.
 - Playwright smoke test: sign in → onboarding → complete one lesson (later phase).
 
-**TTS spike (phase 6, can move earlier)**
+**TTS spike (phase 6)**
 
-- Evaluate Meta MMS-TTS Sindhi model on ~20 words incl. implosives (ٻ ڄ ڏ ڳ).
-- Parents rate intelligibility. If poor: fall back to recorded clips for those items.
+- Meta MMS-TTS has no Sindhi model, so the spike uses `ai4bharat/indic-parler-tts` instead
+  (Apache-2.0, lists Sindhi, gated on Hugging Face). Other candidates publish no weights.
+- `sindhi-tts spike` reads ~20 words, including the implosives (ٻ ڄ ڏ ڳ), aspirates and
+  retroflexes. Each word is read from both Arabic and Devanagari spelling, and the output is an
+  HTML rating sheet that parents score from 1 to 5.
+- Decision rule: if clips average 4 or higher, generate everything from the better script.
+  Anything rated 3 or lower is recorded instead.
+- Recordings path: `sindhi-tts import-recordings` uploads files named `word-12.m4a` etc. They are
+  stored as `audio_source = recorded`, and TTS never overwrites them.
+- Clip paths include a content hash, so a replaced clip gets a new URL. This keeps long CDN caching
+  safe. The `audio` bucket is public-read, limited to 1 MB per file, and writable only by the
+  secret key.
 
 ## Progress rules (phase 5)
 

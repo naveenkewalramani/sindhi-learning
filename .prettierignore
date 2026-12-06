@@ -4,3 +4,7 @@ supabase/.temp
 .remember
 src/lib/database.types.ts
 test-results
+tools/tts/.venv
+tools/tts/out
+tools/tts/.pytest_cache
+tools/tts/.ruff_cache
