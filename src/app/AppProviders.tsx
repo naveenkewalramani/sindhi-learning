@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createAuthApi } from '../features/auth/authApi'
 import { createLessonApi } from '../features/lesson/lessonApi'
 import { createProfileApi } from '../features/profile/profileApi'
+import { createProgressApi } from '../features/progress/progressApi'
 import { supabase } from '../lib/supabase'
 import { ServicesContext, SessionContext, type Services, type SessionState } from './services'
 
@@ -22,6 +23,8 @@ const services: Services = {
   auth: createAuthApi(supabase),
   profile: createProfileApi(supabase),
   lesson: createLessonApi(supabase),
+  progress: createProgressApi(supabase),
+  storage: window.localStorage,
 }
 
 export function AppProviders({ children }: { children: ReactNode }) {

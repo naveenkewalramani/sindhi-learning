@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useServices, useSession } from '../../app/services'
 import type { Profile, ProfilePrefs } from './profileApi'
 
-const profileKey = (userId: string | undefined) => ['profile', userId] as const
+export const profileKey = (userId: string | undefined) => ['profile', userId] as const
 
 export function useProfile() {
   const { profile } = useServices()

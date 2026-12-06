@@ -3,6 +3,8 @@ import { createContext, useContext } from 'react'
 import type { AuthApi } from '../features/auth/authApi'
 import type { LessonApi } from '../features/lesson/lessonApi'
 import type { ProfileApi } from '../features/profile/profileApi'
+import type { KeyValueStore } from '../features/progress/completionQueue'
+import type { ProgressApi } from '../features/progress/progressApi'
 
 /**
  * Dependency-injection seams. Production wires real Supabase-backed APIs in
@@ -12,6 +14,9 @@ export interface Services {
   auth: AuthApi
   profile: ProfileApi
   lesson: LessonApi
+  progress: ProgressApi
+  /** Where unsent lesson results wait (localStorage in the browser). */
+  storage: KeyValueStore
 }
 
 export const ServicesContext = createContext<Services | null>(null)

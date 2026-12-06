@@ -23,7 +23,33 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "lesson_items": {
+            "lesson_completions": {
+                  Row: {
+                    "completed_at": string,"first_completion": boolean,"id": string,"lesson_id": number,"local_date": string,"score": number,"user_id": string,"xp_earned": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string,"first_completion": boolean,"id": string,"lesson_id": number,"local_date": string,"score": number,"user_id": string,"xp_earned": number
+                  }
+                  Update: {
+                    "completed_at"?: string,"first_completion"?: boolean,"id"?: string,"lesson_id"?: number,"local_date"?: string,"score"?: number,"user_id"?: string,"xp_earned"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lesson_completions_lesson_id_fkey"
+      columns: ["lesson_id"]
+isOneToOne: false
+      referencedRelation: "lessons"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lesson_completions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"lesson_items": {
                   Row: {
                     "lesson_id": number,"letter_id": number | null,"sentence_id": number | null,"sort_order": number,"word_id": number | null
                   }
@@ -209,7 +235,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "get_lesson":
+            "complete_lesson":
+{ Args: { "p_completion_id": string,"p_lesson_id": number,"p_score": number,"p_tz": string }; Returns: Json
+                           },
+"get_lesson":
 { Args: { "p_lesson_id": number }; Returns: Json
                            }
           }

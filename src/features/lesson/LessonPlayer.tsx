@@ -1,4 +1,4 @@
-import { useMemo, useReducer, type ReactNode } from 'react'
+import { useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
   advance,
@@ -40,7 +40,17 @@ export interface LessonPlayerProps {
   /** Rendered in the header next to the progress bar (e.g. a script toggle). */
   headerExtra?: ReactNode
   onRestart: () => void
+  /** Called once when the last exercise is answered, with accuracy 0–100. */
+  onComplete?: (score: number) => void
+  /** Save state of this run, shown on the end screen. */
+  saveStatus?: SaveStatus
 }
+
+export type SaveStatus =
+  | { state: 'saving' }
+  | { state: 'saved'; xpEarned: number; streak: number }
+  | { state: 'queued' }
+  | { state: 'failed' }
 
 export function LessonPlayer({
   content,
@@ -53,6 +63,8 @@ export function LessonPlayer({
   audioUrl,
   headerExtra,
   onRestart,
+  onComplete,
+  saveStatus,
 }: LessonPlayerProps) {
   const plan = useMemo(() => buildLessonPlan(content, { seed }), [content, seed])
   const [state, dispatch] = useReducer(reducer, plan, (p) => startSession(p, seed))
@@ -65,6 +77,20 @@ export function LessonPlayer({
     () => ({ script, showRoman, hintsOnRequest, lang, copy, lookup, play }),
     [script, showRoman, hintsOnRequest, lang, copy, lookup, play],
   )
+
+  const done = isComplete(state)
+  const finalScore = score(state)
+  const reported = useRef(false)
+  const onCompleteRef = useRef(onComplete)
+  useEffect(() => {
+    onCompleteRef.current = onComplete
+  })
+  useEffect(() => {
+    // Exactly once per run (the ref also absorbs StrictMode's double effect).
+    if (!done || reported.current) return
+    reported.current = true
+    onCompleteRef.current?.(finalScore)
+  }, [done, finalScore])
 
   const step = currentStep(state)
   const percent = Math.round(progress(state) * 100)
@@ -90,10 +116,11 @@ export function LessonPlayer({
         </header>
         <h1 className="visually-hidden">{title}</h1>
 
-        {isComplete(state) || !step ? (
+        {done || !step ? (
           <LessonComplete
-            accuracy={score(state)}
+            accuracy={finalScore}
             mistakes={mistakes(state)}
+            saveStatus={saveStatus}
             onRestart={onRestart}
           />
         ) : step.type === 'teach' ? (
@@ -119,10 +146,12 @@ export function LessonPlayer({
 function LessonComplete({
   accuracy,
   mistakes,
+  saveStatus,
   onRestart,
 }: {
   accuracy: number
   mistakes: number
+  saveStatus?: SaveStatus
   onRestart: () => void
 }) {
   const { copy } = useLessonView()
@@ -135,6 +164,21 @@ function LessonComplete({
         {copy.complete}
       </h2>
       <dl className="complete__stats">
+        {saveStatus?.state === 'saved' && (
+          <>
+            <div className="complete__stat--xp">
+              <dt>{copy.xpEarned}</dt>
+              <dd>+{saveStatus.xpEarned}</dd>
+            </div>
+            <div className="complete__stat--streak">
+              <dt>{copy.streak}</dt>
+              <dd>
+                <span aria-hidden="true">🔥 </span>
+                {saveStatus.streak}
+              </dd>
+            </div>
+          </>
+        )}
         <div>
           <dt>{copy.accuracy}</dt>
           <dd>{accuracy}%</dd>
@@ -144,6 +188,7 @@ function LessonComplete({
           <dd>{mistakes}</dd>
         </div>
       </dl>
+      <SaveNotice status={saveStatus} />
       <div className="complete__actions">
         <Link to="/home" className="button button--primary" autoFocus>
           {copy.backHome}
@@ -153,6 +198,20 @@ function LessonComplete({
         </button>
       </div>
     </section>
+  )
+}
+
+function SaveNotice({ status }: { status?: SaveStatus }) {
+  const { copy } = useLessonView()
+  if (!status || status.state === 'saved') return null
+  const text = { saving: copy.saving, queued: copy.savedOffline, failed: copy.saveFailed }[
+    status.state
+  ]
+  const tone = status.state === 'failed' ? 'notice--error' : 'notice--info'
+  return (
+    <p className={`notice ${tone}`} role="status">
+      {text}
+    </p>
   )
 }
 

@@ -1,13 +1,15 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { FullPageSpinner } from '../../app/guards'
 import { useServices } from '../../app/services'
 import { ScriptToggle } from '../../components/ScriptToggle'
 import { useProfile, useUpdateProfile } from '../profile/useProfile'
+import { buildPath, lessonStatus } from '../progress/path'
+import { useCompleteLesson, useProgress, type SaveOutcome } from '../progress/useProgress'
 import { lessonCopy } from './copy'
 import { LessonNotFoundError } from './lessonApi'
-import { LessonPlayer } from './LessonPlayer'
-import { useLesson } from './useLesson'
+import { LessonPlayer, type SaveStatus } from './LessonPlayer'
+import { useCourse, useLesson } from './useLesson'
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31)
 
@@ -17,7 +19,16 @@ export function LessonPage() {
   const { data: profile } = useProfile()
   const updateProfile = useUpdateProfile()
   const lesson = useLesson(lessonId)
+  const course = useCourse()
+  const progress = useProgress()
+  const complete = useCompleteLesson()
   const [seed, setSeed] = useState(newSeed)
+
+  // Locked lessons go back to the path. The server doesn't enforce order (content
+  // can be reordered later); this keeps the normal flow honest. If the course or
+  // progress can't load, fail open rather than block learning.
+  const path = course.data && progress.data ? buildPath(course.data, progress.data) : null
+  const waitingForPath = !path && !course.isError && !progress.isError
 
   // RequireOnboarded guarantees the profile is loaded before this route renders.
   if (!profile) return <FullPageSpinner />
@@ -47,7 +58,10 @@ export function LessonPage() {
       </main>
     )
   }
-  if (!lesson.data) return <FullPageSpinner />
+  if (path && lessonStatus(path, lessonId) === 'locked') {
+    return <Navigate to="/home" replace state={{ locked: lessonId }} />
+  }
+  if (!lesson.data || waitingForPath) return <FullPageSpinner />
 
   const { meta, content } = lesson.data
   return (
@@ -62,7 +76,12 @@ export function LessonPage() {
       hintsOnRequest={profile.track === 'heritage'}
       lang={profile.support_lang}
       audioUrl={lessonApi.audioUrl}
-      onRestart={() => setSeed(newSeed())}
+      onComplete={(score) => complete.mutate({ lessonId, score })}
+      saveStatus={toSaveStatus(complete)}
+      onRestart={() => {
+        complete.reset()
+        setSeed(newSeed())
+      }}
       headerExtra={
         <ScriptToggle
           label="Script"
@@ -73,4 +92,17 @@ export function LessonPage() {
       }
     />
   )
+}
+
+function toSaveStatus(m: {
+  isPending: boolean
+  isError: boolean
+  data: SaveOutcome | undefined
+}): SaveStatus | undefined {
+  if (m.isPending) return { state: 'saving' }
+  if (m.isError) return { state: 'failed' }
+  if (!m.data) return undefined
+  return m.data.status === 'saved'
+    ? { state: 'saved', xpEarned: m.data.result.xpEarned, streak: m.data.result.streak }
+    : { state: 'queued' }
 }

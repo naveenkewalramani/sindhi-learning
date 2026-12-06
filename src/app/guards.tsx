@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { useProfile } from '../features/profile/useProfile'
+import { CompletionSync } from '../features/progress/useProgress'
 import { useSession } from './services'
 
 export function FullPageSpinner() {
@@ -43,5 +44,11 @@ export function RequireOnboarded() {
       </main>
     )
   }
-  return profile.data.onboarded_at ? <Outlet /> : <Navigate to="/onboarding" replace />
+  if (!profile.data.onboarded_at) return <Navigate to="/onboarding" replace />
+  return (
+    <>
+      <CompletionSync />
+      <Outlet />
+    </>
+  )
 }

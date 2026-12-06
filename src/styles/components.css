@@ -367,8 +367,62 @@ a {
   font-weight: 600;
 }
 .lesson-card__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
   color: var(--color-primary);
   font-weight: 600;
+}
+.lesson-card--next {
+  border-color: var(--color-primary);
+  border-bottom-width: 4px;
+  box-shadow: 0 0 0 4px #ccfbf1;
+}
+.lesson-card--done .lesson-card__title {
+  color: var(--color-muted);
+}
+.lesson-card__score {
+  color: #047857;
+  font-size: 0.9rem;
+}
+.lesson-card--locked {
+  background: transparent;
+  border-style: dashed;
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+.lesson-card--locked .lesson-card__cta {
+  color: var(--color-muted);
+}
+
+.home__stats {
+  display: flex;
+  gap: 0.75rem;
+  margin-right: auto;
+  margin-left: 1rem;
+}
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stat--streak {
+  color: var(--color-muted);
+}
+.stat--streak.stat--active {
+  color: #c2410c;
+  border-color: #fed7aa;
+  background: #fff7ed;
+}
+.stat--xp {
+  color: #a16207;
+  border-color: #fde68a;
+  background: #fefce8;
 }
 
 /* ---- Lesson player ---- */
@@ -687,6 +741,8 @@ a {
 }
 .complete__stats {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 1rem;
   margin: 0.5rem 0 1rem;
 }
@@ -705,6 +761,16 @@ a {
   margin: 0.25rem 0 0;
   font-size: 1.75rem;
   font-weight: 700;
+}
+.complete__stat--xp dd {
+  color: #a16207;
+}
+.complete__stat--streak dd {
+  color: #c2410c;
+}
+.complete .notice {
+  max-width: 30rem;
+  margin: 0;
 }
 .complete__actions,
 .lesson-error__actions {

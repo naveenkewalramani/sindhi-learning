@@ -8,6 +8,8 @@ import { ServicesContext, SessionContext, type Services } from '../app/services'
 import type { AuthApi } from '../features/auth/authApi'
 import type { LessonApi } from '../features/lesson/lessonApi'
 import type { Profile, ProfileApi } from '../features/profile/profileApi'
+import type { KeyValueStore } from '../features/progress/completionQueue'
+import type { ProgressApi } from '../features/progress/progressApi'
 
 export function fakeAuth(overrides: Partial<AuthApi> = {}): AuthApi {
   return {
@@ -63,6 +65,30 @@ export function fakeLessonApi(overrides: Partial<LessonApi> = {}): LessonApi {
   }
 }
 
+export function fakeProgressApi(overrides: Partial<ProgressApi> = {}): ProgressApi {
+  return {
+    getProgress: vi.fn(async () => new Map<number, number>()),
+    completeLesson: vi.fn(async (input) => ({
+      xpEarned: 10 + Math.floor(input.score / 10),
+      totalXp: 10 + Math.floor(input.score / 10),
+      streak: 1,
+      firstCompletion: true,
+      bestScore: input.score,
+    })),
+    ...overrides,
+  }
+}
+
+/** In-memory stand-in for localStorage. */
+export function memoryStore(initial: Record<string, string> = {}): KeyValueStore {
+  const data = new Map(Object.entries(initial))
+  return {
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  }
+}
+
 export const fakeSession = { user: { id: 'user-1' } } as Session
 
 /** Shows the current path so tests can assert navigation. */
@@ -82,6 +108,8 @@ export function renderApp(options: {
     auth: options.services?.auth ?? fakeAuth(),
     profile: options.services?.profile ?? fakeProfileApi(),
     lesson: options.services?.lesson ?? fakeLessonApi(),
+    progress: options.services?.progress ?? fakeProgressApi(),
+    storage: options.services?.storage ?? memoryStore(),
   }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const withProbe = (element: ReactNode) => (

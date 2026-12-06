@@ -50,7 +50,8 @@ tools/tts (Python, uv) — generates missing clips, uploads, writes audio_path
 
 - `profiles` — id (= auth.users.id), display_name, script_pref, support_lang, track (`beginner` | `heritage`), show_roman,
   xp, streak_count, last_active_date, onboarded_at
-- `lesson_progress` — user_id, lesson_id, completed_at, best_score
+- `lesson_progress` — user_id, lesson_id, completed_at, best_score, attempts
+- `lesson_completions` — one row per finished run: id (client-generated uuid), user_id, lesson_id, score, xp_earned, first_completion, local_date
 
 `audio_path` is a path in the `audio` Storage bucket (not a full URL) so data is portable across environments. `verified` marks rows checked by a native speaker.
 
@@ -95,7 +96,7 @@ Vocab lessons only use already-taught letters.
 - `/verify`, `/reset`, `/logout` live outside route guards: verifying a code or signing out changes the session mid-flow, and guards would otherwise redirect before the page finishes.
 - Query cache cleared on `SIGNED_OUT` so one learner's data never shows for the next on a shared browser.
 - RLS enabled on every table. Content: `select` for `authenticated`. User tables: `auth.uid() = user_id`.
-- XP/streak computed server-side in `complete_lesson(lesson_id, score, tz)` (security definer).
+- XP/streak computed server-side in `complete_lesson(completion_id, lesson_id, score, tz)` (security definer). The client generates `completion_id` before the first attempt, so retries never double-award.
 - Only the publishable key (`sb_publishable_…`) ships to the browser. Secret / service_role key used only by `tools/tts`, never committed.
 - Column-level grants: learners may update only preference columns on `profiles`; `xp`, `streak_count`, and `lesson_progress` are written only by security-definer functions.
 
@@ -117,6 +118,22 @@ Vocab lessons only use already-taught letters.
 
 - Evaluate Meta MMS-TTS Sindhi model on ~20 words incl. implosives (ٻ ڄ ڏ ڳ).
 - Parents rate intelligibility. If poor: fall back to recorded clips for those items.
+
+## Progress rules (phase 5)
+
+- XP: first completion of a lesson = 10 + accuracy bonus (score / 10, so 10–20). Replays = 5.
+- Streak by the learner's calendar day (browser time zone sent as `tz`; unknown zones fall back to UTC):
+  active today → unchanged; active yesterday → +1; otherwise → 1. Home shows 0 once a day is missed
+  (the stored count only updates on completion).
+- Unlocking: first lesson always open; each lesson opens once the previous one in course order is
+  done; done lessons stay open for practice. Judged per lesson, so content added later is slotted in
+  without re-locking finished lessons. Enforced in the client only (content order may change), not
+  by `complete_lesson`.
+- Heritage-track skipping of beginner vocab is not implemented yet: no lesson is marked
+  beginner-only. Revisit with phase 7 content (e.g. a `lessons.track` column).
+- Saving: the result is queued in localStorage _before_ the request; removed on success or on a
+  permanent rejection (bad score, unknown lesson, reused id). Otherwise retried on app load and on
+  the browser's `online` event.
 
 ## Environments and migrations
 
