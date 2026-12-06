@@ -23,10 +23,12 @@ export interface SessionState {
   readonly outcomes: Readonly<Record<string, Outcome>>
   readonly feedback: Feedback | null
   readonly seed: number
+  /** Step count before any wrong answers were re-queued. */
+  readonly planLength: number
 }
 
 export function startSession(plan: readonly Step[], seed: number): SessionState {
-  return { steps: plan, index: 0, outcomes: {}, feedback: null, seed }
+  return { steps: plan, index: 0, outcomes: {}, feedback: null, seed, planLength: plan.length }
 }
 
 export function currentStep(state: SessionState): Step | undefined {
@@ -79,6 +81,24 @@ export function advance(state: SessionState): SessionState {
   if (!step) return state
   if (step.type === 'exercise' && !state.feedback) return state // must answer first
   return { ...state, index: state.index + 1, feedback: null }
+}
+
+/** Number of wrong answers so far (each one re-queued a step). */
+export function mistakes(state: SessionState): number {
+  return state.steps.length - state.planLength
+}
+
+/**
+ * Share of the original plan finished (0–1). Re-queued retries don't count as new
+ * work, so the bar never moves backwards when the learner gets something wrong.
+ */
+export function progress(state: SessionState): number {
+  if (state.planLength === 0) return 1
+  const pendingWrong = state.feedback && !state.feedback.correct ? 1 : 0
+  const passedWrong = mistakes(state) - pendingWrong
+  const answeredNow = state.feedback?.correct ? 1 : 0
+  const done = state.index - passedWrong + answeredNow
+  return Math.min(1, Math.max(0, done / state.planLength))
 }
 
 /** Percentage of exercises answered correctly on the first try (0–100). */

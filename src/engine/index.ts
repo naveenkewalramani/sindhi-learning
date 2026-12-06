@@ -4,6 +4,8 @@ export {
   currentStep,
   isComplete,
   isCorrect,
+  mistakes,
+  progress,
   score,
   startSession,
   submitAnswer,

@@ -1,0 +1,76 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { FullPageSpinner } from '../../app/guards'
+import { useServices } from '../../app/services'
+import { ScriptToggle } from '../../components/ScriptToggle'
+import { useProfile, useUpdateProfile } from '../profile/useProfile'
+import { lessonCopy } from './copy'
+import { LessonNotFoundError } from './lessonApi'
+import { LessonPlayer } from './LessonPlayer'
+import { useLesson } from './useLesson'
+
+const newSeed = () => Math.floor(Math.random() * 2 ** 31)
+
+export function LessonPage() {
+  const lessonId = Number(useParams().lessonId)
+  const { lesson: lessonApi } = useServices()
+  const { data: profile } = useProfile()
+  const updateProfile = useUpdateProfile()
+  const lesson = useLesson(lessonId)
+  const [seed, setSeed] = useState(newSeed)
+
+  // RequireOnboarded guarantees the profile is loaded before this route renders.
+  if (!profile) return <FullPageSpinner />
+  const copy = lessonCopy[profile.support_lang]
+
+  if (lesson.isError || !Number.isInteger(lessonId)) {
+    const notFound = lesson.error instanceof LessonNotFoundError || !Number.isInteger(lessonId)
+    return (
+      <main className="auth">
+        <div className="notice notice--error" role="alert">
+          {notFound ? copy.notFound : copy.loadError}
+        </div>
+        <div className="lesson-error__actions">
+          {!notFound && (
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={() => void lesson.refetch()}
+            >
+              {copy.retry}
+            </button>
+          )}
+          <Link to="/home" className="button">
+            {copy.backHome}
+          </Link>
+        </div>
+      </main>
+    )
+  }
+  if (!lesson.data) return <FullPageSpinner />
+
+  const { meta, content } = lesson.data
+  return (
+    <LessonPlayer
+      // Remount on restart so the session starts over with a fresh shuffle.
+      key={seed}
+      content={content}
+      title={profile.support_lang === 'hi' ? meta.titleHi : meta.titleEn}
+      seed={seed}
+      script={profile.script_pref}
+      showRoman={profile.show_roman}
+      hintsOnRequest={profile.track === 'heritage'}
+      lang={profile.support_lang}
+      audioUrl={lessonApi.audioUrl}
+      onRestart={() => setSeed(newSeed())}
+      headerExtra={
+        <ScriptToggle
+          label="Script"
+          value={profile.script_pref}
+          disabled={updateProfile.isPending}
+          onChange={(script) => updateProfile.mutate({ script_pref: script })}
+        />
+      }
+    />
+  )
+}

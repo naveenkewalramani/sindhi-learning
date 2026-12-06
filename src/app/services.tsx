@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext } from 'react'
 import type { AuthApi } from '../features/auth/authApi'
+import type { LessonApi } from '../features/lesson/lessonApi'
 import type { ProfileApi } from '../features/profile/profileApi'
 
 /**
@@ -10,6 +11,7 @@ import type { ProfileApi } from '../features/profile/profileApi'
 export interface Services {
   auth: AuthApi
   profile: ProfileApi
+  lesson: LessonApi
 }
 
 export const ServicesContext = createContext<Services | null>(null)

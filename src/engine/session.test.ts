@@ -6,6 +6,8 @@ import {
   currentStep,
   isComplete,
   isCorrect,
+  mistakes,
+  progress,
   score,
   startSession,
   submitAnswer,
@@ -128,5 +130,42 @@ describe('isCorrect — sentence building', () => {
 
   it('rejects a choice response for a build exercise', () => {
     expect(isCorrect(build, { type: 'choice', optionId: 8 })).toBe(false)
+  })
+})
+
+describe('progress', () => {
+  const plan = buildLessonPlan(greetingsLesson, { seed: SEED })
+
+  it('starts at 0 and ends at 1', () => {
+    const start = startSession(plan, SEED)
+    expect(progress(start)).toBe(0)
+    expect(progress(play(start, () => true))).toBe(1)
+  })
+
+  it('never moves backwards, even on wrong answers', () => {
+    let state = startSession(plan, SEED)
+    let last = 0
+    const missed = new Set<string>()
+    for (let guard = 0; !isComplete(state) && guard < 500; guard++) {
+      const step = currentStep(state)
+      if (step?.type === 'exercise') {
+        const e = step.exercise
+        const miss = !missed.has(e.id)
+        missed.add(e.id)
+        state = submitAnswer(state, miss ? wrongAnswer(e) : rightAnswer(e))
+        expect(progress(state)).toBeGreaterThanOrEqual(last)
+        last = progress(state)
+      }
+      state = advance(state)
+      expect(progress(state)).toBeGreaterThanOrEqual(last)
+      last = progress(state)
+    }
+    expect(last).toBe(1)
+  })
+
+  it('counts mistakes as re-queued steps', () => {
+    const exercises = plan.filter((s) => s.type === 'exercise').length
+    expect(mistakes(play(startSession(plan, SEED), () => false))).toBe(0)
+    expect(mistakes(play(startSession(plan, SEED), () => true))).toBe(exercises)
   })
 })

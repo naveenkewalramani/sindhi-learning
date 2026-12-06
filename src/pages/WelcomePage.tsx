@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ScriptText } from '../components/ScriptText'
+import { ScriptToggle } from '../components/ScriptToggle'
 import type { Script, SindhiText } from '../lib/sindhi'
 
 // Placeholder copy — to be verified by a native speaker before launch.
@@ -18,22 +19,7 @@ export function WelcomePage() {
       <ScriptText text={WELCOME} script={script} showRoman size="xl" />
       <p className="welcome__tagline">Learn to read, hear, and speak Sindhi.</p>
 
-      <div className="script-toggle" role="group" aria-label="Preview script">
-        <button
-          type="button"
-          aria-pressed={script === 'arabic'}
-          onClick={() => setScript('arabic')}
-        >
-          عربي
-        </button>
-        <button
-          type="button"
-          aria-pressed={script === 'devanagari'}
-          onClick={() => setScript('devanagari')}
-        >
-          देवनागरी
-        </button>
-      </div>
+      <ScriptToggle label="Preview script" value={script} onChange={setScript} />
 
       <div className="welcome__actions">
         <Link to="/signup" className="button button--primary">

@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider, useLocation, type RouteObject } fro
 import { vi } from 'vitest'
 import { ServicesContext, SessionContext, type Services } from '../app/services'
 import type { AuthApi } from '../features/auth/authApi'
+import type { LessonApi } from '../features/lesson/lessonApi'
 import type { Profile, ProfileApi } from '../features/profile/profileApi'
 
 export function fakeAuth(overrides: Partial<AuthApi> = {}): AuthApi {
@@ -51,6 +52,17 @@ export function fakeProfileApi(initial: Profile = makeProfile()): ProfileApi {
   }
 }
 
+export function fakeLessonApi(overrides: Partial<LessonApi> = {}): LessonApi {
+  return {
+    getCourse: vi.fn(async () => []),
+    getLesson: vi.fn(async () => {
+      throw new Error('getLesson not stubbed')
+    }),
+    audioUrl: (path: string) => `/audio/${path}`,
+    ...overrides,
+  }
+}
+
 export const fakeSession = { user: { id: 'user-1' } } as Session
 
 /** Shows the current path so tests can assert navigation. */
@@ -69,6 +81,7 @@ export function renderApp(options: {
   const services: Services = {
     auth: options.services?.auth ?? fakeAuth(),
     profile: options.services?.profile ?? fakeProfileApi(),
+    lesson: options.services?.lesson ?? fakeLessonApi(),
   }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const withProbe = (element: ReactNode) => (

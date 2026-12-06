@@ -209,7 +209,9 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "get_lesson":
+{ Args: { "p_lesson_id": number }; Returns: Json
+                           }
           }
           Enums: {
             "audio_source": "tts"|"recorded","learner_track": "beginner"|"heritage","lesson_kind": "alphabet"|"vocab"|"sentences","script_kind": "arabic"|"devanagari","support_lang": "en"|"hi"
