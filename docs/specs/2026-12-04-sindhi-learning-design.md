@@ -20,7 +20,7 @@ heritage speakers who understand spoken Sindhi but cannot read it.
 | Content           | Authored in `src/content/course.ts` (typed, validated in tests) and synced to Postgres by `pnpm content:sync`. Not edited in the table editor.    |
 | Stack             | Vite + React + TypeScript SPA, Supabase (Auth, Postgres, Storage), Python/uv TTS tool                                                             |
 
-Out of scope for v1: mobile layout, spaced-repetition review, leaderboards, typing exercises,
+Out of scope for v1: mobile layout, leaderboards, typing exercises,
 placement test, custom admin UI.
 
 ## 1. Architecture and data model
@@ -145,6 +145,23 @@ Vocab lessons only use already-taught letters.
   permanent rejection (bad score, unknown lesson, reused id). Otherwise retried on app load and on
   the browser's `online` event.
 
+## Spaced review (phase 8)
+
+- Scheduling: Leitner boxes 1–6 with intervals of 1, 3, 7, 14, 30, 60 days. Finishing a lesson
+  enrols its letters, words and sentences in box 1, due tomorrow (replays never reset a schedule).
+  Right on the first try → next box, due after that box's interval; wrong → box 1, due tomorrow,
+  `lapses + 1`. Dates are the learner's calendar day (`tz`, as for streaks).
+- An item is "right" only if every exercise about it in the session was right on the first try.
+- Session: `get_review(tz, limit 15)` returns the most overdue items (then lowest box), with
+  distractors from items the learner has already learned. One recall exercise per item, no
+  teaching cards, no "Practice again".
+- XP: one per item right first time (minimum 1). A review counts as activity for the streak.
+- Saving: `complete_review(review_id, results, tz)` is idempotent per `review_id`; results are
+  queued in localStorage first and flushed after queued lessons (a review may cover items a
+  queued lesson schedules).
+- Home: a review card above the path once anything is learned — "N items to review" when due,
+  otherwise "All caught up · next review in N days".
+
 ## Content (phase 7)
 
 - Source of truth: `src/content/course.ts`. Validation (`src/content/validate.ts`, run by
@@ -198,6 +215,7 @@ Vocab lessons only use already-taught letters.
 5. Progress — `complete_lesson`, streak/XP, home path
 6. TTS spike + audio pipeline
 7. Content seeding with parents
+8. Spaced review
 
 ## Roadmap (after v1)
 

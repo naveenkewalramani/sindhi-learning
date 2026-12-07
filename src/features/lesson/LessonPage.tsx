@@ -5,10 +5,11 @@ import { useServices } from '../../app/services'
 import { ScriptToggle } from '../../components/ScriptToggle'
 import { useProfile, useUpdateProfile } from '../profile/useProfile'
 import { buildPath, lessonStatus } from '../progress/path'
-import { useCompleteLesson, useProgress, type SaveOutcome } from '../progress/useProgress'
+import { useCompleteLesson, useProgress } from '../progress/useProgress'
 import { lessonCopy } from './copy'
 import { LessonNotFoundError } from './lessonApi'
-import { LessonPlayer, type SaveStatus } from './LessonPlayer'
+import { LessonPlayer } from './LessonPlayer'
+import { toSaveStatus } from './saveStatus'
 import { useCourse, useLesson } from './useLesson'
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31)
@@ -92,17 +93,4 @@ export function LessonPage() {
       }
     />
   )
-}
-
-function toSaveStatus(m: {
-  isPending: boolean
-  isError: boolean
-  data: SaveOutcome | undefined
-}): SaveStatus | undefined {
-  if (m.isPending) return { state: 'saving' }
-  if (m.isError) return { state: 'failed' }
-  if (!m.data) return undefined
-  return m.data.status === 'saved'
-    ? { state: 'saved', xpEarned: m.data.result.xpEarned, streak: m.data.result.streak }
-    : { state: 'queued' }
 }

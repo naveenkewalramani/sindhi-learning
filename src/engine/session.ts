@@ -1,5 +1,6 @@
+import { exerciseItem } from './generate'
 import { createRng, shuffle } from './rng'
-import type { Exercise, Response, Step } from './types'
+import type { Exercise, ItemRef, Response, Step } from './types'
 
 export interface Outcome {
   firstTryCorrect: boolean
@@ -107,6 +108,26 @@ export function score(state: SessionState): number {
   if (outcomes.length === 0) return 100
   const firstTry = outcomes.filter((o) => o.firstTryCorrect).length
   return Math.round((firstTry / outcomes.length) * 100)
+}
+
+export type ItemResult = ItemRef & { correct: boolean }
+
+/**
+ * Per item: was every exercise about it answered right on the first try?
+ * Items whose exercises were never answered are left out. Order follows the plan.
+ */
+export function itemResults(state: SessionState): ItemResult[] {
+  const byItem = new Map<string, ItemResult>()
+  for (const step of state.steps.slice(0, state.planLength)) {
+    if (step.type !== 'exercise') continue
+    const outcome = state.outcomes[step.exercise.id]
+    if (!outcome) continue
+    const item = exerciseItem(step.exercise)
+    const key = `${item.kind}:${item.id}`
+    const previous = byItem.get(key)
+    byItem.set(key, { ...item, correct: (previous?.correct ?? true) && outcome.firstTryCorrect })
+  }
+  return [...byItem.values()]
 }
 
 /** Re-queued copy with a new option/tile order, derived deterministically from the seed. */

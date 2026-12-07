@@ -5,8 +5,11 @@ import { WELCOME } from '../content/phrases'
 import { useCourse } from '../features/lesson/useLesson'
 import { useProfile, useUpdateProfile } from '../features/profile/useProfile'
 import { buildPath, type PathLesson } from '../features/progress/path'
-import { currentStreak, practisedToday } from '../features/progress/streak'
-import { useProgress } from '../features/progress/useProgress'
+import type { ReviewSummary } from '../features/progress/progressApi'
+import { currentStreak, localDate, practisedToday } from '../features/progress/streak'
+import { useProgress, useReviewSummary } from '../features/progress/useProgress'
+import { relativeDay } from '../features/review/relativeDay'
+import type { SupportLang } from '../lib/sindhi'
 import type { Database } from '../lib/database.types'
 
 type LessonKind = Database['public']['Enums']['lesson_kind']
@@ -31,6 +34,11 @@ const COPY = {
     retry: 'Try again',
     empty: 'No lessons yet — check back soon.',
     kind: { alphabet: 'Letters', vocab: 'Words', sentences: 'Sentences' },
+    review: 'Review',
+    reviewDue: (n: number) => (n === 1 ? '1 item to review' : `${n} items to review`),
+    reviewCta: 'Review',
+    reviewCaughtUp: 'All caught up',
+    reviewNext: (when: string) => `Next review ${when}`,
   },
   hi: {
     lessons: 'आपका रास्ता',
@@ -51,6 +59,11 @@ const COPY = {
     retry: 'फिर से कोशिश करें',
     empty: 'अभी कोई पाठ नहीं — जल्द ही देखें।',
     kind: { alphabet: 'अक्षर', vocab: 'शब्द', sentences: 'वाक्य' },
+    review: 'दोहराई',
+    reviewDue: (n: number) => `दोहराने के लिए ${n}`,
+    reviewCta: 'दोहराएँ',
+    reviewCaughtUp: 'सब दोहरा लिया',
+    reviewNext: (when: string) => `अगली दोहराई ${when}`,
   },
 }
 
@@ -65,6 +78,7 @@ export function HomePage() {
   const update = useUpdateProfile()
   const course = useCourse()
   const progress = useProgress()
+  const reviewSummary = useReviewSummary()
   const location = useLocation()
   if (!profile) return null
 
@@ -115,6 +129,10 @@ export function HomePage() {
       </header>
 
       <main className="home__main">
+        {reviewSummary.data && reviewSummary.data.learned > 0 && (
+          <ReviewCard summary={reviewSummary.data} copy={copy} lang={lang} />
+        )}
+
         <h1 className="home__title">{copy.lessons}</h1>
 
         {arrivedLocked && (
@@ -187,6 +205,41 @@ function LessonCard({ lesson, title, copy }: { lesson: PathLesson; title: string
           </span>
         )}
         <span aria-hidden="true">{done ? copy.practise : copy.start} →</span>
+      </span>
+    </Link>
+  )
+}
+
+/** Hidden until something is learned; then either a call to review or when the next one is. */
+function ReviewCard({
+  summary,
+  copy,
+  lang,
+}: {
+  summary: ReviewSummary
+  copy: Copy
+  lang: SupportLang
+}) {
+  const label = <span className="lesson-card__kind">{copy.review}</span>
+  if (summary.due === 0) {
+    return (
+      <div className="lesson-card review-card review-card--idle">
+        {label}
+        <span className="lesson-card__title">{copy.reviewCaughtUp}</span>
+        {summary.nextDueOn && (
+          <span className="review-card__next">
+            {copy.reviewNext(relativeDay(summary.nextDueOn, localDate(), lang))}
+          </span>
+        )}
+      </div>
+    )
+  }
+  return (
+    <Link to="/review" className="lesson-card review-card review-card--due">
+      {label}
+      <span className="lesson-card__title">{copy.reviewDue(summary.due)}</span>
+      <span className="lesson-card__cta" aria-hidden="true">
+        {copy.reviewCta} →
       </span>
     </Link>
   )

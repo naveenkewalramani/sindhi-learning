@@ -5,6 +5,7 @@ import type {
   ChoiceExercise,
   ChoiceExerciseType,
   Exercise,
+  ItemRef,
   LessonContent,
   Letter,
   Sentence,
@@ -86,6 +87,67 @@ export function buildLessonPlan(content: LessonContent, options: PlanOptions): S
   const practice = spreadOut(shuffle(roundRobin(practiceByItem, budget), rng))
 
   return [...intro, ...practice.map(toStep), ...finale.map(toStep)]
+}
+
+/** Most items a review session asks about. */
+export const MAX_REVIEW_ITEMS = 15
+
+/**
+ * Review: one recall exercise per due item, no teaching cards. Getting it right
+ * the first time is what moves the item to a longer interval, so each item is
+ * asked exactly once (wrong answers are still re-queued until answered).
+ * Exercise types are mixed, leaning on production (meaning → Sindhi, listening).
+ */
+export function buildReviewPlan(content: LessonContent, options: PlanOptions): Step[] {
+  const rng = createRng(options.seed)
+  const letterPool = uniqueById([
+    ...content.items.flatMap((i) => (i.kind === 'letter' ? [i.letter] : [])),
+    ...content.distractorPool.letters,
+  ])
+  const wordPool = uniqueById([
+    ...content.items.flatMap((i) => (i.kind === 'word' ? [i.word] : [])),
+    ...content.distractorPool.words,
+  ])
+  const pick = <T>(options: T[]): T => options[Math.floor(rng() * options.length)] as T
+
+  const exercises = content.items.slice(0, MAX_REVIEW_ITEMS).flatMap((item): Exercise[] => {
+    switch (item.kind) {
+      case 'letter': {
+        const types: ChoiceExerciseType[] = ['sound-to-letter', 'letter-to-sound']
+        const first = pick(types)
+        const exercise =
+          letterChoice(first, item.letter, letterPool, rng) ??
+          letterChoice(
+            types.find((t) => t !== first) as ChoiceExerciseType,
+            item.letter,
+            letterPool,
+            rng,
+          )
+        return exercise ? [exercise] : []
+      }
+      case 'word': {
+        const types: ChoiceExerciseType[] = item.word.audioPath
+          ? ['listen-pick', 'meaning-to-word', 'meaning-to-word', 'word-to-meaning']
+          : ['meaning-to-word', 'meaning-to-word', 'word-to-meaning']
+        const first = pick(types)
+        const exercise =
+          wordChoice(first, item.word, wordPool, rng) ??
+          wordChoice('word-to-meaning', item.word, wordPool, rng)
+        return exercise ? [exercise] : []
+      }
+      case 'sentence':
+        return [buildSentence(item.sentence, content.wordsById, wordPool, rng)]
+    }
+  })
+
+  return spreadOut(shuffle(exercises, rng)).map(toStep)
+}
+
+/** The letter, word or sentence an exercise asks about. */
+export function exerciseItem(exercise: Exercise): ItemRef {
+  return exercise.type === 'build-sentence'
+    ? { kind: 'sentence', id: exercise.sentenceId }
+    : { kind: exercise.itemKind, id: exercise.promptId }
 }
 
 // ---------------------------------------------------------------------------
@@ -207,9 +269,8 @@ function spreadOut(exercises: Exercise[]): Exercise[] {
 
 function itemKey(exercise: Exercise | undefined): string {
   if (!exercise) return ''
-  return exercise.type === 'build-sentence'
-    ? `sentence:${exercise.sentenceId}`
-    : `${exercise.itemKind}:${exercise.promptId}`
+  const { kind, id } = exerciseItem(exercise)
+  return `${kind}:${id}`
 }
 
 function toStep(exercise: Exercise): Step {

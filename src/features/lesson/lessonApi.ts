@@ -1,5 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { LessonContent, LessonItem, Letter, Sentence, Word } from '../../engine'
+import {
+  MAX_REVIEW_ITEMS,
+  type LessonContent,
+  type LessonItem,
+  type Letter,
+  type Sentence,
+  type Word,
+} from '../../engine'
 import type { Database } from '../../lib/database.types'
 
 type LessonKind = Database['public']['Enums']['lesson_kind']
@@ -72,6 +79,13 @@ export function createLessonApi(client: SupabaseClient<Database>) {
       return parseLessonPayload(data as unknown as LessonPayload)
     },
 
+    /** Due review items, in lesson-player shape (see get_review migration). */
+    async getReview(timeZone: string, limit = MAX_REVIEW_ITEMS): Promise<LessonContent> {
+      const { data, error } = await client.rpc('get_review', { p_tz: timeZone, p_limit: limit })
+      if (error) throw error
+      return parseContent(data as unknown as ContentPayload, 'Review')
+    },
+
     /** Public URL for a clip in the `audio` bucket (paths are stored, not URLs). */
     audioUrl(path: string): string {
       return client.storage.from('audio').getPublicUrl(path).data.publicUrl
@@ -108,7 +122,15 @@ interface SentenceRow extends WordRow {
   token_word_ids: number[]
 }
 
-export interface LessonPayload {
+/** What get_lesson and get_review share: items plus the content they reference. */
+export interface ContentPayload {
+  items: { kind: 'letter' | 'word' | 'sentence'; id: number }[]
+  letters: LetterRow[]
+  words: WordRow[]
+  sentences: SentenceRow[]
+}
+
+export interface LessonPayload extends ContentPayload {
   lesson: {
     id: number
     slug: string
@@ -118,10 +140,6 @@ export interface LessonPayload {
     unit_title_en: string
     unit_title_hi: string
   }
-  items: { kind: 'letter' | 'word' | 'sentence'; id: number }[]
-  letters: LetterRow[]
-  words: WordRow[]
-  sentences: SentenceRow[]
 }
 
 const toLetter = (r: LetterRow): Letter => ({
@@ -147,13 +165,28 @@ const toSentence = (r: SentenceRow): Sentence => ({ ...toWord(r), tokenWordIds: 
 
 /** Pure mapper; throws if an item references content missing from the payload. */
 export function parseLessonPayload(payload: LessonPayload): LoadedLesson {
+  const { lesson } = payload
+  return {
+    meta: {
+      id: lesson.id,
+      slug: lesson.slug,
+      titleEn: lesson.title_en,
+      titleHi: lesson.title_hi,
+      kind: lesson.kind,
+      unitTitleEn: lesson.unit_title_en,
+      unitTitleHi: lesson.unit_title_hi,
+    },
+    content: parseContent(payload, `Lesson ${lesson.id}`),
+  }
+}
+
+export function parseContent(payload: ContentPayload, label: string): LessonContent {
   const letters = new Map(payload.letters.map((r) => [r.id, toLetter(r)]))
   const words = new Map(payload.words.map((r) => [r.id, toWord(r)]))
   const sentences = new Map(payload.sentences.map((r) => [r.id, toSentence(r)]))
 
   const items: LessonItem[] = payload.items.map(({ kind, id }) => {
-    const missing = () =>
-      new Error(`Lesson ${payload.lesson.id}: ${kind} ${id} missing from payload`)
+    const missing = () => new Error(`${label}: ${kind} ${id} missing from payload`)
     switch (kind) {
       case 'letter': {
         const letter = letters.get(id)
@@ -173,22 +206,10 @@ export function parseLessonPayload(payload: LessonPayload): LoadedLesson {
     }
   })
 
-  const { lesson } = payload
   return {
-    meta: {
-      id: lesson.id,
-      slug: lesson.slug,
-      titleEn: lesson.title_en,
-      titleHi: lesson.title_hi,
-      kind: lesson.kind,
-      unitTitleEn: lesson.unit_title_en,
-      unitTitleHi: lesson.unit_title_hi,
-    },
-    content: {
-      items,
-      // The whole reached-so-far pool; the engine de-duplicates against items.
-      distractorPool: { letters: [...letters.values()], words: [...words.values()] },
-      wordsById: words,
-    },
+    items,
+    // The whole reached-so-far pool; the engine de-duplicates against items.
+    distractorPool: { letters: [...letters.values()], words: [...words.values()] },
+    wordsById: words,
   }
 }
