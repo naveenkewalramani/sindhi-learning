@@ -41,3 +41,7 @@ test-results
 
 # Generated review sheets
 out
+
+# Playwright
+playwright-report
+blob-report

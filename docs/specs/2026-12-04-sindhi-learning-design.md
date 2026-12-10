@@ -113,7 +113,12 @@ Vocab lessons only use already-taught letters.
 - Vitest unit tests for exercise engine (deterministic via seed), scoring, streak logic.
 - SQL tests (pgTAP via `supabase test db`) for RLS policies and `complete_lesson`.
 - React Testing Library for exercise components.
-- Playwright smoke test: sign in → onboarding → complete one lesson (later phase).
+- Integration tests (`pnpm test:int`) run the real API modules against hosted Supabase;
+  Playwright (`pnpm test:e2e`) covers public pages, the learner journey (log in → onboarding →
+  first lesson → XP saved) and a review session. Hosted suites are opt-in
+  (`E2E_ALLOW_HOSTED=1`), never send email (admin `generateLink` returns codes) and delete
+  their `@sindhi-learning.test` users (phase 9).
+- CI runs `pnpm check`, content validation, build and the TTS tool's tests on every push.
 
 **TTS spike (phase 6)**
 
@@ -201,9 +206,6 @@ Vocab lessons only use already-taught letters.
   prod migrations via CI only.
 - Built-in Supabase email reaches team members only; custom SMTP (e.g. Resend) required
   before open sign-up for others.
-- Auth integration and browser tests were removed with the local stack; reinstate
-  against hosted using the admin API (`generateLink` returns the email OTP) with
-  per-test user cleanup.
 
 ## Build order
 
@@ -216,6 +218,7 @@ Vocab lessons only use already-taught letters.
 6. TTS spike + audio pipeline
 7. Content seeding with parents
 8. Spaced review
+9. Integration, browser and CI tests
 
 ## Roadmap (after v1)
 
@@ -223,4 +226,3 @@ Vocab lessons only use already-taught letters.
   which ones (e.g. Unit 2 vocab, never the alphabet) and how: a `lessons.track` column, or a
   short placement check. Decided 2026-12-07: no skips in v1.
 - Dev/prod Supabase split before real users; custom SMTP for auth emails.
-- Playwright smoke test: sign in → onboarding → complete one lesson.
