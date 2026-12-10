@@ -37,6 +37,8 @@ stops startup.
 | `pnpm db:types`       | Regenerate `src/lib/database.types.ts` from the hosted schema     |
 | `pnpm db:test`        | pgTAP security tests on hosted DB (each file rolled back)         |
 | `pnpm auth:push`      | Push auth settings + email templates from `supabase/config.jsonc` |
+| `pnpm test:int`       | Integration tests against hosted Supabase (opt-in, see Testing)   |
+| `pnpm test:e2e`       | Playwright browser tests (hosted specs opt-in, see Testing)       |
 
 ## Content
 
@@ -51,6 +53,29 @@ never in the Supabase table editor: the next `pnpm content:sync` would undo the 
   then set `verified: true` on the approved items and sync.
 - Changing an item's text clears its TTS clip. Run `sindhi-tts generate` afterwards
   (see `tools/tts`).
+
+## Testing
+
+| Suite                                     | Command                            | Needs                        | Where                         |
+| ----------------------------------------- | ---------------------------------- | ---------------------------- | ----------------------------- |
+| Unit and component (Vitest, jsdom, fakes) | `pnpm test` / `pnpm check`         | nothing                      | local + CI                    |
+| TTS tool (pytest)                         | `cd tools/tts && uv run pytest`    | nothing                      | local + CI                    |
+| SQL and RLS (pgTAP)                       | `pnpm db:test`                     | `SUPABASE_DB_URL`            | local, hosted DB, rolled back |
+| Integration (real API modules)            | `E2E_ALLOW_HOSTED=1 pnpm test:int` | `SUPABASE_SECRET_KEY`        | local only                    |
+| Browser, public pages                     | `pnpm test:e2e`                    | dev server (started for you) | local                         |
+| Browser, learner journeys                 | `E2E_ALLOW_HOSTED=1 pnpm test:e2e` | `SUPABASE_SECRET_KEY`        | local only                    |
+
+Hosted suites create real users in the hosted project, which is the future production
+database, so they only run with `E2E_ALLOW_HOSTED=1`:
+
+- No email is ever sent. Users are created and their sign-up and reset codes fetched with
+  the Auth admin API (`generateLink`), using the secret key from `.env.local`.
+- Test users are `e2e-…@sindhi-learning.test` (override with `E2E_EMAIL_DOMAIN`). Each test
+  deletes its users; their profile, progress and reviews cascade. Each run first sweeps test
+  users older than an hour, left by crashed runs. Nothing else is ever deleted.
+- Browser tests pin `Math.random` in the page and rebuild the same lesson plan in Node, so
+  they always know the right answer.
+- CI (`.github/workflows/ci.yml`) runs only the suites that need no secrets.
 
 ## Email
 

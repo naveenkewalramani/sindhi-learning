@@ -1,0 +1,59 @@
+name: CI
+
+# Fast checks that need no secrets. Hosted integration and browser suites run locally only
+# (they write to the hosted database); see docs/plans/phase-9-e2e.md.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App (types, lint, format, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm content:check
+      - run: pnpm build
+
+  tts:
+    name: TTS tool (lint, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/tts
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: '0.12.23'
+          enable-cache: true
+          cache-dependency-glob: tools/tts/uv.lock
+
+      # Without the heavy `model` extra (torch): tests use fakes.
+      - run: uv sync --locked --dev
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pytest
