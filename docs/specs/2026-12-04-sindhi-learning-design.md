@@ -53,7 +53,7 @@ tools/tts (Python, uv) — generates missing clips, uploads, writes audio_path
 - `lesson_progress` — user_id, lesson_id, completed_at, best_score, attempts
 - `lesson_completions` — one row per finished run: id (client-generated uuid), user_id, lesson_id, score, xp_earned, first_completion, local_date
 
-`audio_path` is a path in the `audio` Storage bucket (not a full URL) so data is portable across environments. `verified` marks rows checked by a native speaker.
+`audio_path` is a path in the `audio` Storage bucket (not a full URL) so data is portable across environments. `verified` marks rows that passed our self-check (spelling matched against published references, meaning and audio checked by ear). There are no outside reviewers (decided 2026-12-10).
 
 Exercises are **generated at runtime** from lesson items; no per-exercise authoring.
 
@@ -126,9 +126,10 @@ Vocab lessons only use already-taught letters.
   (Apache-2.0, lists Sindhi, gated on Hugging Face). Other candidates publish no weights.
 - `sindhi-tts spike` reads ~20 words, including the implosives (ٻ ڄ ڏ ڳ), aspirates and
   retroflexes. Each word is read from both Arabic and Devanagari spelling, and the output is an
-  HTML rating sheet that parents score from 1 to 5.
+  HTML rating sheet that we score by ear from 1 to 5.
 - Decision rule: if clips average 4 or higher, generate everything from the better script.
-  Anything rated 3 or lower is recorded instead.
+  Anything rated 3 or lower is regenerated from the other script, or left without audio (the
+  exercise still works). Recordings are optional, never required.
 - Recordings path: `sindhi-tts import-recordings` uploads files named `word-12.m4a` etc. They are
   stored as `audio_source = recorded`, and TTS never overwrites them.
 - Clip paths include a content hash, so a replaced clip gets a new URL. This keeps long CDN caching
@@ -181,15 +182,30 @@ Vocab lessons only use already-taught letters.
   rather than delete a lesson with learner progress or an item with a recorded clip. A text
   change clears the TTS clip, and a recorded clip is flagged for re-checking.
   `--dry-run` previews the changes.
-- Native-speaker review: `pnpm content:review` writes a self-contained HTML sheet. Each
+- Self-review: `pnpm content:review` writes a self-contained HTML sheet. Each
   card has ✓/✗ and a correction field. Answers are saved on the device and reset if the
-  text changes. "Copy results" produces the text to send back. Approved items get
-  `verified: true`.
+  text changes. "Copy results" produces a list of fixes to apply. Items that pass the
+  self-check (see `docs/plans/content-roadmap.md`) get `verified: true`.
 - v1 draft: Unit 1 has the whole alphabet (53 letters including ء, in 9 lessons). Unit 2 has
   greetings, family, grandparents, aunts and uncles. Unit 3 has three sentence lessons. Every
   item is unverified, and open questions are marked with `note`.
 - pgTAP tests build their own fixture course (negative sort orders), so they never depend
   on real content.
+- v1.1 draft (phase 10): Unit 4 (pronouns and "to be"), Unit 5 (home and kitchen, `جو/جي`)
+  and Unit 6 (numbers 1–10, days, today/tomorrow). Unverified, like v1.
+
+## Grammar tips (phase 10)
+
+- A lesson may carry `tip: { en, hi, note? }` in `course.ts`. Text is at most 320 characters
+  per language and may embed `{word:key}` / `{letter:key}` placeholders. Validation requires
+  every placeholder to be taught in this lesson or earlier, so a tip never shows an unknown word.
+- Sync resolves placeholders into segments (`{text}` or `{sindhi: {arabic, devanagari,
+roman}}`) and stores them in `lessons.tip` (jsonb, check constraint: null or non-empty `en`
+  and `hi` arrays). `get_lesson` returns it as `lesson.tip`.
+- The engine puts the tip first in `buildLessonPlan` as a `tip` step (no exercise, no score).
+  Reviews never show tips. `TipStep` renders Sindhi in the learner's script, with roman in
+  brackets when roman hints are on. A malformed tip from the server is dropped, not shown.
+- `pnpm content:review` adds a `tip:<lesson>` card so tips get the same self-review.
 
 ## Environments and migrations
 
@@ -216,9 +232,10 @@ Vocab lessons only use already-taught letters.
 4. Lesson player UI
 5. Progress — `complete_lesson`, streak/XP, home path
 6. TTS spike + audio pipeline
-7. Content seeding with parents
+7. Content seeding
 8. Spaced review
 9. Integration, browser and CI tests
+10. Grammar tips + content units 4–6
 
 ## Roadmap (after v1)
 

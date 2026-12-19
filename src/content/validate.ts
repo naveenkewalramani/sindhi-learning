@@ -1,4 +1,5 @@
 import { baseLetters, clean, indexCourse, lessonsInOrder, parseRef, sentenceText } from './model.ts'
+import { MAX_TIP_LENGTH, parseTipText, strayBraces } from './tips.ts'
 import type { Course, LessonKind } from './types.ts'
 
 const KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -163,6 +164,23 @@ export function validateCourse(course: Course): string[] {
       }
     }
     if (lesson.kind === 'sentences' && sentenceCount === 0) fail(`${at}: has no sentence`)
+
+    if (lesson.tip) {
+      for (const lang of ['en', 'hi'] as const) {
+        const text = lesson.tip[lang]
+        checkText(`${at} tip`, lang, text)
+        if (clean(text).length > MAX_TIP_LENGTH)
+          fail(`${at} tip: ${lang} is longer than ${MAX_TIP_LENGTH} characters`)
+        if (strayBraces(text)) fail(`${at} tip: ${lang} has a malformed {word:key} placeholder`)
+        for (const part of parseTipText(text)) {
+          if (!('ref' in part)) continue
+          const { kind, key } = part.ref
+          const ref = `${kind}:${key}` as const
+          // Taught in this lesson or earlier: taughtIn already includes this lesson's items.
+          if (!taughtIn.has(ref)) fail(`${at} tip: ${ref} is not taught by this lesson yet`)
+        }
+      }
+    }
     if (unit.lessons.length === 0) fail(`unit ${unit.slug}: has no lessons`)
   }
 

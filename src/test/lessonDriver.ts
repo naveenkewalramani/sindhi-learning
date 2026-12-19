@@ -51,7 +51,7 @@ export async function playThrough(plan: Step[], miss: (e: Exercise) => boolean =
   const missed = new Set<string>()
   while (queue.length > 0) {
     const step = queue.shift()!
-    if (step.type === 'teach') {
+    if (step.type !== 'exercise') {
       await user.click(screen.getByRole('button', { name: 'Continue' }))
       continue
     }

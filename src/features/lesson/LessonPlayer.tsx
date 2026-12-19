@@ -20,7 +20,7 @@ import {
 import type { Script, SupportLang } from '../../lib/sindhi'
 import { lessonCopy } from './copy'
 import { createLookup, LessonViewContext, useLessonView, type LessonView } from './lessonContext'
-import { ExerciseStep, TeachStep } from './steps'
+import { ExerciseStep, TeachStep, TipStep } from './steps'
 import { useLessonAudio } from './useLessonAudio'
 
 type Action = { type: 'submit'; response: Response } | { type: 'advance' }
@@ -140,6 +140,12 @@ export function LessonPlayer({
             mistakes={mistakes(state)}
             saveStatus={saveStatus}
             onRestart={onRestart}
+          />
+        ) : step.type === 'tip' ? (
+          <TipStep
+            key={state.index}
+            tip={step.tip}
+            onContinue={() => dispatch({ type: 'advance' })}
           />
         ) : step.type === 'teach' ? (
           <TeachStep

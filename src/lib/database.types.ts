@@ -115,14 +115,14 @@ isOneToOne: false
                   ]
                 },"lessons": {
                   Row: {
-                    "created_at": string,"id": number,"kind": Database["public"]['Enums']["lesson_kind"],"slug": string,"sort_order": number,"title_en": string,"title_hi": string,"unit_id": number,"updated_at": string
+                    "created_at": string,"id": number,"kind": Database["public"]['Enums']["lesson_kind"],"slug": string,"sort_order": number,"tip": Json | null,"title_en": string,"title_hi": string,"unit_id": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: never,"kind": Database["public"]['Enums']["lesson_kind"],"slug": string,"sort_order": number,"title_en": string,"title_hi": string,"unit_id": number,"updated_at"?: string
+                    "created_at"?: string,"id"?: never,"kind": Database["public"]['Enums']["lesson_kind"],"slug": string,"sort_order": number,"tip"?: Json | null,"title_en": string,"title_hi": string,"unit_id": number,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: never,"kind"?: Database["public"]['Enums']["lesson_kind"],"slug"?: string,"sort_order"?: number,"title_en"?: string,"title_hi"?: string,"unit_id"?: number,"updated_at"?: string
+                    "created_at"?: string,"id"?: never,"kind"?: Database["public"]['Enums']["lesson_kind"],"slug"?: string,"sort_order"?: number,"tip"?: Json | null,"title_en"?: string,"title_hi"?: string,"unit_id"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {

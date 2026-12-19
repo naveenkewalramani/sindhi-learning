@@ -1,4 +1,5 @@
 import { clean, indexCourse, lessonsInOrder, parseRef, sentenceText } from './model.ts'
+import { resolveTip } from './tips.ts'
 import type { Course } from './types.ts'
 
 /**
@@ -57,6 +58,7 @@ export function toSyncPayload(course: Course) {
         title_hi: clean(l.hi),
         kind: l.kind,
         sort_order: i + 1,
+        tip: l.tip ? { en: resolveTip(l.tip.en, index), hi: resolveTip(l.tip.hi, index) } : null,
       })),
     ),
     items: lessonsInOrder(course).flatMap(({ lesson }) =>

@@ -1,5 +1,6 @@
 import { indexCourse, lessonsInOrder, parseRef, sentenceText } from './model.ts'
-import type { Course, Phrase } from './types.ts'
+import { resolveTip, type TipSegment } from './tips.ts'
+import type { Course, LessonSpec, Phrase } from './types.ts'
 
 /** One reviewable thing, flattened for display. */
 export interface ReviewCard {
@@ -26,21 +27,26 @@ export function reviewSections(course: Course, phrases: Phrase[]): ReviewSection
   const index = indexCourse(course)
   const sections: ReviewSection[] = lessonsInOrder(course).map(({ unit, lesson }) => ({
     title: `${unit.en} · ${lesson.en}`,
-    cards: lesson.items.flatMap((ref): ReviewCard[] => {
-      const { kind, key } = parseRef(ref)
-      if (kind === 'letter') {
-        const l = index.letters.get(key)
-        if (!l) return []
-        return [card(ref, l, `sound: ${l.roman}`, `name: ${l.name}`, l.note, l.verified)]
-      }
-      if (kind === 'word') {
-        const w = index.words.get(key)
-        return w ? [card(ref, w, `${w.en} · ${w.hi}`, undefined, w.note, w.verified)] : []
-      }
-      const s = index.sentences.get(key)
-      const text = s && sentenceText(s, index.words)
-      return s && text ? [card(ref, text, `${s.en} · ${s.hi}`, undefined, s.note, s.verified)] : []
-    }),
+    cards: [
+      ...tipCards(lesson, index),
+      ...lesson.items.flatMap((ref): ReviewCard[] => {
+        const { kind, key } = parseRef(ref)
+        if (kind === 'letter') {
+          const l = index.letters.get(key)
+          if (!l) return []
+          return [card(ref, l, `sound: ${l.roman}`, `name: ${l.name}`, l.note, l.verified)]
+        }
+        if (kind === 'word') {
+          const w = index.words.get(key)
+          return w ? [card(ref, w, `${w.en} · ${w.hi}`, undefined, w.note, w.verified)] : []
+        }
+        const s = index.sentences.get(key)
+        const text = s && sentenceText(s, index.words)
+        return s && text
+          ? [card(ref, text, `${s.en} · ${s.hi}`, undefined, s.note, s.verified)]
+          : []
+      }),
+    ],
   }))
   sections.push({
     title: 'Sindhi on the app screens',
@@ -49,6 +55,38 @@ export function reviewSections(course: Course, phrases: Phrase[]): ReviewSection
     ),
   })
   return sections
+}
+
+/** A lesson's grammar tip: its Sindhi examples in every script, the tip text as meaning. */
+function tipCards(lesson: LessonSpec, index: ReturnType<typeof indexCourse>): ReviewCard[] {
+  if (!lesson.tip) return []
+  let en: TipSegment[]
+  let hi: TipSegment[]
+  try {
+    en = resolveTip(lesson.tip.en, index)
+    hi = resolveTip(lesson.tip.hi, index)
+  } catch {
+    return [] // validateCourse reports unknown keys
+  }
+  const examples = en.flatMap((seg) => ('sindhi' in seg ? [seg.sindhi] : []))
+  const join = (pick: (t: { arabic: string; devanagari: string; roman: string }) => string) =>
+    examples.map(pick).join(' · ') || '—'
+  const plain = (segs: TipSegment[]) =>
+    segs.map((seg) => ('text' in seg ? seg.text : seg.sindhi.roman)).join('')
+  return [
+    card(
+      `tip:${lesson.slug}`,
+      {
+        arabic: join((t) => t.arabic),
+        devanagari: join((t) => t.devanagari),
+        roman: join((t) => t.roman),
+      },
+      `Grammar tip: ${plain(en)}`,
+      plain(hi),
+      lesson.tip.note,
+      false,
+    ),
+  ]
 }
 
 function card(
@@ -147,18 +185,18 @@ export function renderReviewSheet(sections: ReviewSection[], generatedOn: string
   </div>
 </header>
 <p class="intro">
-  Thank you for checking! For each card, look at the Sindhi spelling, the Hindi-script
-  (Devanagari) spelling, the pronunciation hint and the meaning.
+  Self-review. For each card, compare the Sindhi and Devanagari spellings with your
+  references, and check the pronunciation hint and the meaning.
   Press <b>✓ Correct</b> if everything is right, or <b>✗ Needs a fix</b> and write the
-  correction. Yellow boxes are questions from us. Your answers are saved on this device,
+  correction. Yellow boxes are open questions. Your answers are saved on this device,
   so you can stop and continue later. When finished, press <b>Copy results</b> and
-  send them back.<br>
+  apply the fixes in course.ts.<br>
   <span lang="hi">हर कार्ड जाँचें: सिंधी लिपि, देवनागरी, उच्चारण और अर्थ। सही हो तो ✓, गलत हो तो ✗ दबाकर सुधार लिखें।</span>
 </p>
 ${body}
 <section>
   <h2>Results</h2>
-  <textarea id="results" readonly aria-label="Results to send back"></textarea>
+  <textarea id="results" readonly aria-label="Fixes to apply"></textarea>
 </section>
 <p class="detail">Generated ${esc(generatedOn)}</p>
 <script>

@@ -4,7 +4,7 @@ import { ScriptText } from '../components/ScriptText'
 import { ScriptToggle } from '../components/ScriptToggle'
 import type { Script, SindhiText } from '../lib/sindhi'
 
-// Placeholder copy — to be verified by a native speaker before launch.
+// Placeholder copy — check against published references before launch.
 const WELCOME: SindhiText = {
   arabic: 'ڀلي ڪري آيا',
   devanagari: 'भली करे आया',

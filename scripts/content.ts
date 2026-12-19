@@ -25,7 +25,7 @@ function check(): void {
   ).length
   console.log(
     `✔ Course is valid: ${course.units.length} units, ${lessons} lessons, ` +
-      `${items} items (${verified} verified by a native speaker).`,
+      `${items} items (${verified} verified).`,
   )
 }
 

@@ -86,7 +86,8 @@ export function buildLessonPlan(content: LessonContent, options: PlanOptions): S
   const budget = Math.max(0, maxExercises - introExerciseCount - finale.length)
   const practice = spreadOut(shuffle(roundRobin(practiceByItem, budget), rng))
 
-  return [...intro, ...practice.map(toStep), ...finale.map(toStep)]
+  const tip: Step[] = content.tip ? [{ type: 'tip', tip: content.tip }] : []
+  return [...tip, ...intro, ...practice.map(toStep), ...finale.map(toStep)]
 }
 
 /** Most items a review session asks about. */
