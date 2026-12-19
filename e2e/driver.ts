@@ -52,7 +52,7 @@ function fail(kind: string, id: number): never {
 export async function playPlan(page: Page, plan: readonly Step[], content: LessonContent) {
   const names = namer(content)
   for (const step of plan) {
-    if (step.type === 'teach') {
+    if (step.type !== 'exercise') {
       await page.getByRole('button', { name: 'Continue' }).click()
       continue
     }

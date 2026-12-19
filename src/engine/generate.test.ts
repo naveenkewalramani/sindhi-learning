@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { alphabetLesson, greetingsLesson, sentenceLesson, wordsById } from './fixtures'
-import { buildLessonPlan, MAX_EXERCISES, OPTION_COUNT, shuffleAwayFromAnswer } from './generate'
+import {
+  buildLessonPlan,
+  buildReviewPlan,
+  MAX_EXERCISES,
+  OPTION_COUNT,
+  shuffleAwayFromAnswer,
+} from './generate'
 import type { ChoiceExercise, Exercise, LessonContent, Step } from './types'
 
 const exercises = (steps: Step[]): Exercise[] =>
@@ -30,7 +36,8 @@ describe.each(lessons)('buildLessonPlan — %s lesson', (_name, lesson) => {
     const taught = new Set<string>()
     for (const step of plan) {
       if (step.type === 'teach') taught.add(`${step.item.kind}:${step.item.id}`)
-      else expect(taught, itemOf(step.exercise)).toContain(itemOf(step.exercise))
+      else if (step.type === 'exercise')
+        expect(taught, itemOf(step.exercise)).toContain(itemOf(step.exercise))
     }
   })
 
@@ -142,5 +149,21 @@ describe('shuffleAwayFromAnswer', () => {
   it('handles sentences that start with a repeated word', () => {
     const out = shuffleAwayFromAnswer(tiles([2, 2, 3, 4]), [2, 2, 3], identityRng)
     expect(startWords(out, 3)).not.toEqual([2, 2, 3])
+  })
+})
+
+describe('grammar tips', () => {
+  const tip = { en: [{ text: 'Verbs go last.' }], hi: [{ text: 'क्रिया आख़िर में।' }] }
+
+  it('opens the lesson with the tip, then teaches as before', () => {
+    const plain = buildLessonPlan(greetingsLesson, { seed: 7 })
+    const withTip = buildLessonPlan({ ...greetingsLesson, tip }, { seed: 7 })
+    expect(withTip[0]).toEqual({ type: 'tip', tip })
+    expect(withTip.slice(1)).toEqual(plain)
+  })
+
+  it('never shows tips in a review', () => {
+    const plan = buildReviewPlan({ ...greetingsLesson, tip }, { seed: 7 })
+    expect(plan.some((s) => s.type === 'tip')).toBe(false)
   })
 })

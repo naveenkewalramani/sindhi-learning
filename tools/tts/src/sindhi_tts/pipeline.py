@@ -1,4 +1,4 @@
-"""Generate missing clips and import parents' recordings. No CLI or network code here."""
+"""Generate missing clips and import optional recordings. No CLI or network code here."""
 
 import re
 from collections.abc import Callable, Iterable

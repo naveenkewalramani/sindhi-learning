@@ -5,6 +5,7 @@ import {
   type LessonItem,
   type Letter,
   type Sentence,
+  type Tip,
   type Word,
 } from '../../engine'
 import type { Database } from '../../lib/database.types'
@@ -139,6 +140,8 @@ export interface LessonPayload extends ContentPayload {
     kind: LessonKind
     unit_title_en: string
     unit_title_hi: string
+    /** Null for lessons without a grammar tip (and from servers before the tip migration). */
+    tip?: Tip | null
   }
 }
 
@@ -176,8 +179,23 @@ export function parseLessonPayload(payload: LessonPayload): LoadedLesson {
       unitTitleEn: lesson.unit_title_en,
       unitTitleHi: lesson.unit_title_hi,
     },
-    content: parseContent(payload, `Lesson ${lesson.id}`),
+    content: { ...parseContent(payload, `Lesson ${lesson.id}`), tip: parseTip(lesson.tip) },
   }
+}
+
+/** Keeps only well-formed segments, so a bad tip never breaks the lesson. */
+function parseTip(tip: Tip | null | undefined): Tip | null {
+  if (!tip || !Array.isArray(tip.en) || !Array.isArray(tip.hi)) return null
+  const valid = (s: unknown): s is Tip['en'][number] => {
+    if (typeof s !== 'object' || s === null) return false
+    if ('text' in s) return typeof s.text === 'string'
+    if (!('sindhi' in s) || typeof s.sindhi !== 'object' || s.sindhi === null) return false
+    const t = s.sindhi as Record<string, unknown>
+    return [t.arabic, t.devanagari, t.roman].every((v) => typeof v === 'string')
+  }
+  const en = tip.en.filter(valid)
+  const hi = tip.hi.filter(valid)
+  return en.length > 0 && hi.length > 0 ? { en, hi } : null
 }
 
 export function parseContent(payload: ContentPayload, label: string): LessonContent {

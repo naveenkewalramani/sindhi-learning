@@ -33,7 +33,7 @@ stops startup.
 | `pnpm db:migrate`     | Apply pending migrations to hosted Supabase                       |
 | `pnpm content:check`  | Validate src/content/course.ts (also part of `pnpm test`)         |
 | `pnpm content:sync`   | Make hosted content match course.ts (`--dry-run` to preview)      |
-| `pnpm content:review` | Write out/content-review.html for a native-speaker review         |
+| `pnpm content:review` | Write out/content-review.html for our own content review          |
 | `pnpm db:types`       | Regenerate `src/lib/database.types.ts` from the hosted schema     |
 | `pnpm db:test`        | pgTAP security tests on hosted DB (each file rolled back)         |
 | `pnpm auth:push`      | Push auth settings + email templates from `supabase/config.jsonc` |
@@ -48,9 +48,10 @@ never in the Supabase table editor: the next `pnpm content:sync` would undo the 
 - **Keys and slugs are permanent.** A spelling fix keeps the key, so the row, its audio
   and learner progress stay attached. The sync refuses to delete a lesson that learners
   have progress on, or an item that has a recorded clip.
-- **Review loop.** Run `pnpm content:review` and send `out/content-review.html` to a
-  native speaker. They tick each card and send back the copied results. Apply the fixes,
-  then set `verified: true` on the approved items and sync.
+- **Review loop (no outside reviewers).** Check each spelling against at least two
+  published references, then run `pnpm content:review` and go through
+  `out/content-review.html`, ticking or correcting each card. Apply the fixes, set
+  `verified: true` on the items that passed, and sync.
 - Changing an item's text clears its TTS clip. Run `sindhi-tts generate` afterwards
   (see `tools/tts`).
 

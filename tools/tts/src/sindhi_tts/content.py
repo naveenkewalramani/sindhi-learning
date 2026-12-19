@@ -25,7 +25,7 @@ class Item:
 
     @property
     def key(self) -> str:
-        """Stable handle, also the file name parents use for recordings: word-12."""
+        """Stable handle, also the file name for optional recordings: word-12."""
         return f"{self.kind}-{self.id}"
 
     def text(self, script: Script) -> str:

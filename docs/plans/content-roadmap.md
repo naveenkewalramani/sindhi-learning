@@ -1,6 +1,6 @@
 # Content roadmap (after v1)
 
-Status: Draft for review · Owner: PM · Date: 2026-12-06
+Status: Units 4–6 approved and drafted (phase 10, 2026-12-10) · Owner: PM · Date: 2026-12-06
 
 ## Where v1 ends
 
@@ -16,13 +16,14 @@ alive, so new units can move faster without the learner forgetting the alphabet.
 
 ## Who we are writing for
 
-The first learner is a **heritage speaker**: understands spoken Sindhi, cannot read it, parents
-are fluent. That shapes every choice below.
+The first learner is a **heritage speaker**: understands spoken Sindhi, cannot read it. That
+shapes every choice below.
 
 - **Reading what you already hear beats learning new words.** Prioritise words used at home
   daily, even if a textbook would teach them later.
-- **Parents are the content team.** Every unit must be reviewable and recordable by them in one
-  sitting (≈30–45 minutes).
+- **We are the whole content team.** No outside reviewers or voice actors (decided
+  2026-12-10). Every unit must be draftable, checkable and voiced by us alone, which is why
+  spellings are checked against published references and all audio is TTS.
 - **Hindi and English support.** Meanings in both; Devanagari Sindhi stays available for
   learners who read Hindi.
 
@@ -43,54 +44,60 @@ are fluent. That shapes every choice below.
 
 Order is by usefulness to a heritage learner, then by grammar dependency.
 
-| #   | Unit                | Lessons (draft)                                                                          | Grammar idea                        | Why here                                             |
-| --- | ------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------- | ---------------------------------------------------- |
-| 4   | Pronouns & "to be"  | I/you/he/she · we/they · "am/is/are" (آهيان/آهين/آهي/آهيون/آهن) · sentences              | Subject–verb agreement              | Unlocks almost every later sentence                  |
-| 5   | Home & kitchen      | rooms · objects · food staples · Sindhi dishes (sai bhaji, koki, dal pakwan) · sentences | `جو/جي/جا` ("of", by gender/number) | Words heard daily at home                            |
-| 6   | Numbers & time      | 1–10 · 11–20 · days of the week · today/tomorrow/yesterday · sentences                   | Number + noun                       | Needed for routines and shopping                     |
-| 7   | Daily routine       | wake/eat/go/come/sleep · verbs in present habitual · sentences                           | Present tense, gender endings       | First real verbs                                     |
-| 8   | Extended family     | maternal vs paternal relatives (ماسي، چاچو، مامو…) · in-laws · sentences                 | Possessives `منهنجو/منهنجي`         | Heritage-specific; parents will have strong opinions |
-| 9   | Questions           | what/where/who/when/why · polite requests · sentences                                    | Question words, `؟`                 | Turns recognition into conversation                  |
-| 10  | Festivals & culture | Cheti Chand, Diwali, Thadri · greetings for each · short sayings                         | — (consolidation)                   | Motivation; good for recording with parents          |
+| #   | Unit                | Lessons (draft)                                                                          | Grammar idea                        | Why here                                                 |
+| --- | ------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------- |
+| 4   | Pronouns & "to be"  | I/you/he/she · we/they · "am/is/are" (آهيان/آهين/آهي/آهيون/آهن) · sentences              | Subject–verb agreement              | Unlocks almost every later sentence                      |
+| 5   | Home & kitchen      | rooms · objects · food staples · Sindhi dishes (sai bhaji, koki, dal pakwan) · sentences | `جو/جي/جا` ("of", by gender/number) | Words heard daily at home                                |
+| 6   | Numbers & time      | 1–10 · 11–20 · days of the week · today/tomorrow/yesterday · sentences                   | Number + noun                       | Needed for routines and shopping                         |
+| 7   | Daily routine       | wake/eat/go/come/sleep · verbs in present habitual · sentences                           | Present tense, gender endings       | First real verbs                                         |
+| 8   | Extended family     | maternal vs paternal relatives (ماسي، چاچو، مامو…) · in-laws · sentences                 | Possessives `منهنجو/منهنجي`         | Heritage-specific; kinship terms are heard at home daily |
+| 9   | Questions           | what/where/who/when/why · polite requests · sentences                                    | Question words, `؟`                 | Turns recognition into conversation                      |
+| 10  | Festivals & culture | Cheti Chand, Diwali, Thadri · greetings for each · short sayings                         | — (consolidation)                   | Motivation; cultural words heard at home                 |
 
 Units 4–6 are the next release ("v1.1"). Units 7–10 follow once v1.1 shows learners keep up
 with review (see Success measures).
 
+v1.1 draft (phase 10) trims the table above to fit 3–8 items per lesson: unit 4 has we/polite
+"you", names and "what", plus five sentences ("they" waits for unit 7 with plurals); unit 5
+has home, food, Sindhi kitchen and a `جو/جي` sentence lesson (`جا` waits for plurals); unit 6
+has 1–10, the days and today/tomorrow/yesterday (11–20 waits for numeral items). All items
+are unverified; open spellings carry a `note`.
+
 ## Release cadence
 
 - One unit per release, ~every 2 weeks.
-- Each release: author in `src/content/course.ts` → `pnpm content:check` → parents review →
-  record → `pnpm content:sync` → spot-check on hosted.
+- Each release: author in `src/content/course.ts` → `pnpm content:check` → self-review →
+  generate TTS → listen-check → `pnpm content:sync` → spot-check on hosted.
 - Never reorder or delete shipped lessons that learners have finished; sync refuses anyway.
   Add new units after existing ones; fix typos in place.
 
-## Parents' workflow (per unit)
+## Our workflow (per unit)
 
-1. **Draft (us).** Words with Arabic, Devanagari, roman, English, Hindi. Flag spellings we're
-   unsure of in the review sheet.
-2. **Review (parents).** `pnpm content:review` builds `out/content-review.html`. They tick or
-   correct each row; corrections are saved in their browser and sent back as a screenshot or
-   copy. One unit at a time keeps it under an hour.
-3. **Fix (us).** Apply corrections, re-run `content:check`.
-4. **Record (parents).** Record clips for the unit's words and sentences. Recorded clips
-   override TTS and are protected from being overwritten by sync. Until a clip exists, TTS
-   fills in (once the HF token is set up).
-5. **Ship (us).** `pnpm content:sync --dry-run`, then `pnpm content:sync`.
-
-Open question: recording tool. A phone voice memo + manual upload works for one unit but won't
-scale. Propose a simple "record this word" page behind an admin flag (see below).
+1. **Draft.** Arabic, Devanagari, roman, English, Hindi for each item. Put any doubt in the
+   item's `note`.
+2. **Check spellings against references.** Every Arabic and Devanagari spelling must match at
+   least two published sources (a Sindhi dictionary, a textbook, or a well-edited site such as
+   Sindhi Wikipedia). Record the sources in the item's `note` when they disagree.
+3. **Self-review.** `pnpm content:review` builds `out/content-review.html`; go through it with
+   fresh eyes the next day and tick or correct each card. The learner understands spoken
+   Sindhi, so meanings and phrasing are checked by ear.
+4. **Voice.** `sindhi-tts generate` for the unit's items, then listen to each clip. A clip that
+   sounds wrong is regenerated from the other script or left without audio (exercises still
+   work; listen-and-pick is skipped for that item). Our own recordings are optional, never
+   required.
+5. **Mark and ship.** Set `verified: true` on items that passed steps 2–4, then
+   `pnpm content:sync --dry-run` and `pnpm content:sync`.
 
 ## Needs from engineering
 
-| Need                                                                                               | For units              | Size |
-| -------------------------------------------------------------------------------------------------- | ---------------------- | ---- |
-| Recording page (admin only): list items without clips, record in browser, upload to `audio` bucket | 4+ (parents' workflow) | M    |
-| Grammar/tip cards: a teach step with a short note (en/hi), no exercise                             | 4, 5, 7                | S    |
-| Numbers as items: digits ↔ Sindhi numerals (۱۲۳) ↔ word                                            | 6                      | S    |
-| Gender/plural forms linked to one base word, so review doesn't treat them as unrelated             | 5, 7, 8                | M    |
-| Heritage skips (Roadmap)                                                                           | 2, 4, 5                | M    |
+| Need                                                                                   | For units | Size |
+| -------------------------------------------------------------------------------------- | --------- | ---- |
+| ~~Grammar/tip cards~~ — done in phase 10 (`LessonSpec.tip`, first step of the lesson)  | 4, 5, 7   | S    |
+| Numbers as items: digits ↔ Sindhi numerals (۱۲۳) ↔ word                                | 6         | S    |
+| Gender/plural forms linked to one base word, so review doesn't treat them as unrelated | 5, 7, 8   | M    |
+| Heritage skips (Roadmap)                                                               | 2, 4, 5   | M    |
 
-The grammar card is the only blocker for unit 4; the rest can follow unit by unit.
+Grammar cards shipped in phase 10, so nothing blocks units 4–6; the rest can follow unit by unit.
 
 ## Success measures
 
@@ -98,7 +105,7 @@ The grammar card is the only blocker for unit 4; the rest can follow unit by uni
   fast or too big).
 - **Review keeps up:** median learner clears their due list on ≥4 days a week.
 - **Unit completion:** ≥60% of learners who start a unit finish it within 2 weeks.
-- **Parents' load:** one unit's review + recording in ≤1 hour.
+- **Authoring load:** one unit drafted, checked and voiced by us in ≤1 day.
 
 ## Not planned
 

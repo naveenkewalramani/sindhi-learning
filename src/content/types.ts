@@ -11,7 +11,7 @@ export type LessonKind = Database['public']['Enums']['lesson_kind']
 interface Reviewable {
   /** Lowercase letters, digits and dashes. Never reuse a key for a different item. */
   key: string
-  /** Set once a native speaker has checked the item. */
+  /** Set once the item passed our self-check (references for spelling, ear for meaning). */
   verified?: boolean
   /** Shown to reviewers: what the author is unsure about. */
   note?: string
@@ -56,6 +56,19 @@ export interface LessonSpec {
   kind: LessonKind
   /** Teaching order. Each letter and word is taught in exactly one lesson. */
   items: ItemRef[]
+  /** Optional grammar tip, shown before the first item. */
+  tip?: TipSpec
+}
+
+/**
+ * A short grammar note in both support languages. `{word:key}` / `{letter:key}` placeholders
+ * show that item in the learner's script; they must be taught in this lesson or earlier.
+ */
+export interface TipSpec {
+  en: string
+  hi: string
+  /** Shown to reviewers: what the author is unsure about. */
+  note?: string
 }
 
 export interface UnitSpec {

@@ -165,4 +165,37 @@ describe('LessonPlayer', () => {
       ).not.toBeInTheDocument()
     })
   })
+
+  describe('grammar tips', () => {
+    const tip = {
+      en: [
+        { text: 'Greet anyone with ' },
+        { sindhi: { arabic: 'سلام', devanagari: 'सलाम', roman: 'salām' } },
+        { text: '.' },
+      ],
+      hi: [{ text: 'किसी को भी नमस्ते कहें।' }],
+    }
+
+    it('shows the tip first, with Sindhi in the learner’s script', async () => {
+      renderPlayer({ ...greetingsLesson, tip })
+      const card = screen.getByRole('region', { name: /Grammar tip/ })
+      expect(card).toHaveTextContent('Greet anyone with سلام.')
+      expect(within(card).queryByText('(salām)')).not.toBeInTheDocument()
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Continue' }))
+      expect(screen.getByText('New word')).toBeInTheDocument()
+    })
+
+    it('adds the pronunciation hint when hints are on', () => {
+      renderPlayer({ ...greetingsLesson, tip }, vi.fn(), { showRoman: true })
+      expect(screen.getByText('(salām)')).toBeInTheDocument()
+    })
+
+    it('still completes the lesson', async () => {
+      const content = { ...greetingsLesson, tip }
+      renderPlayer(content)
+      await playThrough(buildLessonPlan(content, { seed: SEED }))
+      expect(await screen.findByRole('heading', { name: 'Lesson complete!' })).toBeInTheDocument()
+    })
+  })
 })

@@ -39,7 +39,7 @@ select * from jsonb_to_recordset((select j -> 'units' from doc)) as x (
 );
 create temp table in_lessons on commit drop as
 select * from jsonb_to_recordset((select j -> 'lessons' from doc)) as x (
-  slug text, unit_slug text, title_en text, title_hi text, kind text, sort_order integer
+  slug text, unit_slug text, title_en text, title_hi text, kind text, sort_order integer, tip jsonb
 );
 create temp table in_items on commit drop as
 select * from jsonb_to_recordset((select j -> 'items' from doc)) as x (
@@ -187,15 +187,15 @@ with r as (
 insert into changes select 'unit', slug, case when inserted then 'added' else 'updated' end from r;
 
 with r as (
-  insert into public.lessons as t (unit_id, slug, title_en, title_hi, kind, sort_order)
-  select u.id, x.slug, x.title_en, x.title_hi, x.kind::public.lesson_kind, x.sort_order
+  insert into public.lessons as t (unit_id, slug, title_en, title_hi, kind, sort_order, tip)
+  select u.id, x.slug, x.title_en, x.title_hi, x.kind::public.lesson_kind, x.sort_order, x.tip
   from in_lessons x join public.units u on u.slug = x.unit_slug
   on conflict (slug) do update set
     unit_id = excluded.unit_id, title_en = excluded.title_en, title_hi = excluded.title_hi,
-    kind = excluded.kind, sort_order = excluded.sort_order
-  where (t.unit_id, t.title_en, t.title_hi, t.kind, t.sort_order)
+    kind = excluded.kind, sort_order = excluded.sort_order, tip = excluded.tip
+  where (t.unit_id, t.title_en, t.title_hi, t.kind, t.sort_order, t.tip)
     is distinct from (excluded.unit_id, excluded.title_en, excluded.title_hi, excluded.kind,
-                      excluded.sort_order)
+                      excluded.sort_order, excluded.tip)
   returning t.slug, xmax = 0 as inserted
 )
 insert into changes select 'lesson', slug, case when inserted then 'added' else 'updated' end from r;

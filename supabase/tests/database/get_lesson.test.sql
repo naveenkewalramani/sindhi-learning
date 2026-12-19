@@ -2,7 +2,7 @@
 -- so editing the real course never breaks these tests. Run with: pnpm db:test
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(12);
 
 -- Fixture units sort before the real course (negative sort_order), so get_lesson's
 -- "lessons reached so far" distractor pool contains only fixture rows.
@@ -51,6 +51,10 @@ where s.key = 'test-sentence';
 insert into public.lesson_items (lesson_id, sort_order, sentence_id)
 select (select id from public.lessons where slug = 'test-sentences'), 4, id
 from public.sentences where key = 'test-sentence';
+
+update public.lessons
+set tip = '{"en": [{"text": "Verbs go last: "}, {"sindhi": {"arabic": "آهي", "devanagari": "आहे", "roman": "aahe"}}], "hi": [{"text": "क्रिया आख़िर में"}]}'
+where slug = 'test-family';
 
 set local role anon;
 select throws_ok(
@@ -105,6 +109,20 @@ select ok(
     ) as t (id)
   ), false),
   'every tile word is present in the words lookup'
+);
+select is(
+  public.get_lesson((select family from ids)) -> 'lesson' -> 'tip' -> 'en' -> 1 -> 'sindhi' ->> 'roman',
+  'aahe', 'a lesson''s grammar tip is returned with its Sindhi examples'
+);
+select is(
+  public.get_lesson((select alphabet from ids)) -> 'lesson' -> 'tip',
+  'null'::jsonb, 'lessons without a tip return tip: null'
+);
+reset role;
+
+select throws_ok(
+  $$ update public.lessons set tip = '{"en": [], "hi": [{"text": "x"}]}' where slug = 'test-alphabet' $$,
+  '23514', null, 'a tip needs text in both languages'
 );
 
 select * from finish();

@@ -83,3 +83,31 @@ describe('parseLessonPayload', () => {
     expect(() => parseLessonPayload(broken)).toThrow('word 99 missing')
   })
 })
+
+describe('grammar tips in the lesson payload', () => {
+  const tip = {
+    en: [
+      { text: 'Verbs go last: ' },
+      { sindhi: { arabic: 'آهي', devanagari: 'आहे', roman: 'āhe' } },
+    ],
+    hi: [{ text: 'क्रिया आख़िर में' }],
+  }
+  const withTip = (t: unknown): LessonPayload =>
+    ({ ...payload, lesson: { ...payload.lesson, tip: t } }) as LessonPayload
+
+  it('passes a well-formed tip to the lesson', () => {
+    expect(parseLessonPayload(withTip(tip)).content.tip).toEqual(tip)
+  })
+
+  it('treats a missing or null tip as no tip (older servers send none)', () => {
+    expect(parseLessonPayload(payload).content.tip).toBeNull()
+    expect(parseLessonPayload(withTip(null)).content.tip).toBeNull()
+  })
+
+  it('drops malformed segments, and the tip if a language ends up empty', () => {
+    const messy = { en: [...tip.en, { sindhi: { arabic: 'x' } }, 42], hi: tip.hi }
+    expect(parseLessonPayload(withTip(messy)).content.tip).toEqual(tip)
+    expect(parseLessonPayload(withTip({ en: tip.en, hi: [{ bogus: 1 }] })).content.tip).toBeNull()
+    expect(parseLessonPayload(withTip({ en: 'text', hi: [] })).content.tip).toBeNull()
+  })
+})

@@ -1,5 +1,5 @@
 """TTS spike: synthesise a fixed word list in both scripts and build a rating sheet
-for native listeners (spec §3 TTS spike: implosives ٻ ڄ ڏ ڳ, parents rate)."""
+to rate by ear (spec §3 TTS spike: implosives ٻ ڄ ڏ ڳ)."""
 
 import html
 import json
@@ -21,7 +21,7 @@ class SpikeWord:
     focus: str = ""  # what this word tests
 
 
-# UNVERIFIED: spellings and transliterations need a native speaker's check, like the seed.
+# UNVERIFIED: spellings and transliterations still need checking against published references.
 SPIKE_WORDS: tuple[SpikeWord, ...] = (
     # The four implosives — the sounds most likely to go wrong.
     SpikeWord("ٻار", "ॿारु", "bbāru", "child", "implosive ٻ / ॿ"),
@@ -128,7 +128,7 @@ SHEET_TEMPLATE = """<!doctype html>
   button { font: inherit; padding: .6rem 1.2rem; margin-top: 1rem; }
 </style>
 <h1>Sindhi pronunciation — listening test</h1>
-<p>Play each clip and rate how a native speaker would hear it:
+<p>Play each clip and rate how natural it sounds to you:
 <b>1</b> can't understand · <b>2</b> understandable but wrong sounds ·
 <b>3</b> clearly a foreign accent ·
 <b>4</b> small slip · <b>5</b> sounds natural. Same words are read from Arabic and from Devanagari

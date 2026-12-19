@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ScriptText } from '../../components/ScriptText'
 import type {
   BuildSentenceExercise,
@@ -8,8 +8,9 @@ import type {
   ItemRef,
   Response,
   Tile,
+  Tip,
 } from '../../engine'
-import { SCRIPT_META } from '../../lib/sindhi'
+import { SCRIPT_META, textInScript } from '../../lib/sindhi'
 import { meaning, useLessonView } from './lessonContext'
 
 // ---------------------------------------------------------------------------
@@ -173,6 +174,52 @@ export function TeachStep({ item, onContinue }: { item: ItemRef; onContinue: () 
           {label}
         </p>
         <ItemReveal item={item} size="xl" />
+      </section>
+      <footer className="lesson__footer">
+        <div className="lesson__footer-inner">
+          <span />
+          <button type="button" className="button button--primary" onClick={onContinue} autoFocus>
+            {copy.continue}
+          </button>
+        </div>
+      </footer>
+    </>
+  )
+}
+
+/** A grammar note before the lesson's first item; Sindhi examples follow the learner's script. */
+export function TipStep({ tip, onContinue }: { tip: Tip; onContinue: () => void }) {
+  const { copy, lang, script, showRoman } = useLessonView()
+  return (
+    <>
+      <section className="lesson__stage tip" aria-labelledby="tip-label">
+        <p id="tip-label" className="teach__label">
+          <span aria-hidden="true">💡 </span>
+          {copy.tip}
+        </p>
+        <p className="tip__body">
+          {tip[lang].map((segment, i) =>
+            'text' in segment ? (
+              <Fragment key={i}>{segment.text}</Fragment>
+            ) : (
+              <span key={i} className="tip__sindhi">
+                <span
+                  className={`sd sd--${script}`}
+                  lang={SCRIPT_META[script].lang}
+                  dir={SCRIPT_META[script].dir}
+                >
+                  {textInScript(segment.sindhi, script)}
+                </span>
+                {showRoman && (
+                  <span className="tip__roman" lang="sd-Latn">
+                    {' '}
+                    ({segment.sindhi.roman})
+                  </span>
+                )}
+              </span>
+            ),
+          )}
+        </p>
       </section>
       <footer className="lesson__footer">
         <div className="lesson__footer-inner">

@@ -103,15 +103,13 @@ def spike(
     ),
     device: DeviceOption = "cpu",
 ) -> None:
-    """Synthesise the test words in both scripts and write a listening sheet for parents.
+    """Synthesise the test words in both scripts and write a listening sheet to rate by ear.
     Nothing is uploaded."""
     from sindhi_tts.spike import run_spike
 
     synth = _synth(device)
     sheet = run_spike(synth, out, on_progress=lambda w: console.print(f"  ▶ {w}"))
-    console.print(
-        f"[green]✔ Open {sheet} in a browser and ask a native speaker to rate it.[/green]"
-    )
+    console.print(f"[green]✔ Open {sheet} in a browser and rate each clip by ear.[/green]")
 
 
 @app.command(name="generate")

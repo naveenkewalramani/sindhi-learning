@@ -40,7 +40,19 @@ export type LessonItem =
   | { kind: 'word'; word: Word }
   | { kind: 'sentence'; sentence: Sentence }
 
+/** Plain text, or a Sindhi example the UI shows in the learner's script. */
+export type TipSegment =
+  { text: string } | { sindhi: { arabic: string; devanagari: string; roman: string } }
+
+/** A short grammar note in both support languages. */
+export interface Tip {
+  en: TipSegment[]
+  hi: TipSegment[]
+}
+
 export interface LessonContent {
+  /** Grammar tip shown before the first item, if the lesson has one. */
+  tip?: Tip | null
   /** Items taught in this lesson, in teaching order. */
   items: LessonItem[]
   /** Extra items used only as wrong-answer options (e.g. from earlier lessons). */
@@ -89,6 +101,9 @@ export interface BuildSentenceExercise {
 
 export type Exercise = ChoiceExercise | BuildSentenceExercise
 
-export type Step = { type: 'teach'; item: ItemRef } | { type: 'exercise'; exercise: Exercise }
+export type Step =
+  | { type: 'tip'; tip: Tip }
+  | { type: 'teach'; item: ItemRef }
+  | { type: 'exercise'; exercise: Exercise }
 
 export type Response = { type: 'choice'; optionId: number } | { type: 'build'; wordIds: number[] }
